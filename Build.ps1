@@ -1,9 +1,28 @@
-﻿param([switch]$Verify, [switch]$PrepareResourcesOnly)
+﻿param([switch]$Verify, [switch]$PrepareResourcesOnly, [switch]$Bump, [switch]$Package)
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $sourceDir = Join-Path $projectRoot 'src'
 $outputDir = Join-Path $projectRoot 'bin'
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+# One version file drives the window title, about dialog, changelog and the package name.
+$versionFile = Join-Path $projectRoot 'version.txt'
+if (-not (Test-Path -LiteralPath $versionFile)) { Set-Content -LiteralPath $versionFile -Value '1' }
+$version = [int]((Get-Content -LiteralPath $versionFile -Raw).Trim())
+if ($Bump) { $version = $version + 1; Set-Content -LiteralPath $versionFile -Value $version }
+$versionSource = Join-Path $sourceDir 'Version.g.cs'
+$versionCode = @"
+namespace ItemViewer
+{
+    internal static class AppVersion
+    {
+        internal const string Number = "$version";
+        internal static string Label(bool english) { return (english ? "Item Viewer v" : "物品查看器 v") + Number; }
+        internal static string Label(string language) { return Label(language == "en-US"); }
+    }
+}
+"@
+[IO.File]::WriteAllText($versionSource, $versionCode, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host ('Version: v' + $version)
 $compilerPath = Join-Path $projectRoot 'tools/roslyn/csc.exe'
 $frameworkDir = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $wpfDir = Join-Path $frameworkDir 'WPF'
@@ -33,7 +52,7 @@ foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
 foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
-foreach ($file in @('Bootstrap.cs','App.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -45,4 +64,21 @@ if ($Verify) {
     if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Verification timed out.' }
     if ($process.ExitCode -ne 0) { if(Test-Path -LiteralPath $report){Get-Content -LiteralPath $report}; $startupError = Join-Path ([IO.Path]::GetTempPath()) 'ItemViewer-startup-error.txt'; if(Test-Path -LiteralPath $startupError){Get-Content -LiteralPath $startupError}; throw ('Verification failed: ' + $process.ExitCode) }
     Get-Content -LiteralPath $report
+}
+if ($Package) {
+    # Every update ships a fresh package carrying its own version in the file name.
+    $packageDir = if ($env:ITEMVIEWER_PACKAGE_DIR) { $env:ITEMVIEWER_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
+    New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+    $stage = Join-Path $packageDir ('_stage/物品查看器-v' + $version + '-源码')
+    if (Test-Path -LiteralPath (Join-Path $packageDir '_stage')) { Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force }
+    New-Item -ItemType Directory -Path $stage -Force | Out-Null
+    foreach ($folder in @('assets','lib','licenses','src','tools')) { Copy-Item -LiteralPath (Join-Path $projectRoot $folder) -Destination $stage -Recurse -Force }
+    New-Item -ItemType Directory -Path (Join-Path $stage 'bin') -Force | Out-Null
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $stage 'bin/物品查看器.exe') -Force
+    foreach ($file in @('Build.cmd','Build.ps1','Run.cmd','README.md','version.txt')) { Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $stage -Force }
+    $zip = Join-Path $packageDir ('物品查看器-v' + $version + '-源码.zip')
+    if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+    Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+    Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force
+    Write-Host ('Packaged: ' + $zip)
 }

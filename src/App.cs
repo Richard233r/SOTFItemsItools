@@ -12,8 +12,8 @@ using System.Linq;
 using Wpf.Ui.Controls;
 
 [assembly: AssemblyTitle("物品查看器")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyFileVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
 
 namespace ItemViewer
 {
@@ -74,7 +74,7 @@ namespace ItemViewer
         {
             bool en = language == "en-US";
             homeItem.Content = en ? "Item list" : "物品列表"; settingsItem.Content = en ? "Settings" : "设置";
-            window.Title = en ? "Item Viewer" : "物品查看器";
+            window.Title = AppVersion.Label(en);
             ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
             if (itemsPage != null) itemsPage.RenderLanguage();
         }
@@ -132,7 +132,7 @@ namespace ItemViewer
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
                 changelog.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eight categories, three columns, top search: PASS\r\nChangelog window and Item Viewer v1 naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eight categories, three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
