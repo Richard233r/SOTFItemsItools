@@ -81,6 +81,9 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("删除 5 条“其他”分栏记录：526 Mr Puffy 遗嘱、528 MrPuffy 财务、552 S.C.R.E.W.、589 S.C.R.E.W./教程、592 诡异皮肤。", "Removed five Other rows: 526 Mr Puffy's will, 528 MrPuffy finances, 552 S.C.R.E.W., 589 S.C.R.E.W./tutorial and 592 eerie skin."),
+                L("这五条不再出现在任何分栏，也搜不到；“其他”剩 34 条，全库合计 359 条。", "Those rows no longer appear in any tab or in search; Other now holds 34 rows, 359 in total."));
+            AddEntry(panel, "v9", "2026-11-30", false,
                 L("11 种动物头颅（鸭头、鹰头、兔头、鹿头等）从“其他”移回“物品”分栏。", "The eleven animal head trophies (duck, eagle, rabbit, deer and the rest) moved back from Other to the item tab."),
                 L("物品列表顶部新增“动物头颅”展开/折叠框，折叠时不显示这些条目，展开后回到列表，不新增任何分页。", "Added a collapsible Animal heads section at the top of the item list: collapsed hides those rows, expanded brings them back, no extra tab."),
                 L("右箭头表示已折叠、下箭头表示已展开，分栏数量和顺序保持不变。", "A right arrow means collapsed, a down arrow means expanded; tab count and order stay unchanged."));

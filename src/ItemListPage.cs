@@ -611,7 +611,12 @@ namespace ItemViewer
             "562", // Holoville 通知 A
             "563", // Holoville 通知 B
             "564", // Holoville 通知 C
-            "565"  // Holoville 通知 D
+            "565", // Holoville 通知 D
+            "526", // Mr Puffy 遗嘱
+            "528", // MrPuffy 财务
+            "552", // S.C.R.E.W.
+            "589", // S.C.R.E.W. / 教程
+            "592"  // 诡异皮肤
         };
 
         // Key cards get their own tab.
@@ -633,7 +638,7 @@ namespace ItemViewer
         private static readonly HashSet<string> OtherIds = new HashSet<string>(StringComparer.Ordinal)
         {
             "340","391","410","412","430","435","467","480","481","482","496","497","498","502",
-            "509","518","524","525","526","528","529","552","589","590","592","617","627","628",
+            "509","518","524","525","529","590","617","627","628",
             "630","631","633","636","637","693","705","707","716","721","728"
         };
 
