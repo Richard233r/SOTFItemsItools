@@ -11,6 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using UiTextBox = Wpf.Ui.Controls.TextBox;
@@ -56,6 +57,7 @@ namespace ItemViewer
         private Border saveButton;
         private TextBlock orderHint;
         private bool arrange;
+        private bool dragging;
         private ItemEntry dragEntry;
 
         public ItemListPage(Window target, ViewerSettings preferences, string dataDirectory)
@@ -72,6 +74,7 @@ namespace ItemViewer
         private string L(string zh, string en) { return settings.Language == "en-US" ? en : zh; }
 
         internal int ItemCount { get { return items.Count; } }
+        internal bool Dragging { get { return dragging; } }
 
         private static Border Card(UIElement child, Thickness margin, Thickness padding)
         {
@@ -289,6 +292,7 @@ namespace ItemViewer
         internal void SetArrange(bool value)
         {
             arrange = value;
+            dragging = false;
             dragEntry = null;
             arrangeButton.Background = new SolidColorBrush(arrange ? Color.FromRgb(38, 62, 88) : Color.FromRgb(28, 41, 55));
             arrangeButton.BorderBrush = new SolidColorBrush(arrange ? Color.FromRgb(64, 158, 255) : Color.FromRgb(42, 71, 102));
@@ -432,27 +436,36 @@ namespace ItemViewer
             grid.Columns.Add(enColumn);
             grid.ItemsSource = items;
 
+            // Live reordering: the grip captures the mouse and rows swap as it passes over them.
+            // This avoids OLE drag-drop, which DataGrid's own mouse capture blocks.
             grid.PreviewMouseMove += delegate(object sender, System.Windows.Input.MouseEventArgs e)
             {
-                if (!arrange || dragEntry == null) return;
-                if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) { dragEntry = null; return; }
-                System.Windows.DragDrop.DoDragDrop(grid, dragEntry, DragDropEffects.Move);
-            };
-            grid.DragOver += delegate(object sender, DragEventArgs e)
-            {
-                e.Effects = arrange ? DragDropEffects.Move : DragDropEffects.None;
+                if (!dragging || dragEntry == null) return;
+                if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) { EndDrag(); return; }
+                ItemEntry target = EntryAt(grid.InputHitTest(e.GetPosition(grid)) as DependencyObject);
+                if (target == null || ReferenceEquals(target, dragEntry)) return;
+                MoveEntry(dragEntry, target);
                 e.Handled = true;
             };
-            grid.Drop += delegate(object sender, DragEventArgs e)
-            {
-                if (!arrange) return;
-                ItemEntry target = EntryAt(e.OriginalSource as DependencyObject);
-                ItemEntry dragged = dragEntry ?? e.Data.GetData(typeof(ItemEntry)) as ItemEntry;
-                dragEntry = null;
-                if (target == null || dragged == null) return;
-                MoveEntry(dragged, target);
-                e.Handled = true;
-            };
+            grid.PreviewMouseLeftButtonUp += delegate { if (dragging) EndDrag(); };
+        }
+
+        private void BeginDrag(ItemEntry entry)
+        {
+            if (!arrange || entry == null) return;
+            // Capture first: the capture call itself can raise mouse events that would end a drag.
+            Mouse.Capture(grid, CaptureMode.Element);
+            dragEntry = entry;
+            dragging = true;
+            grid.Cursor = System.Windows.Input.Cursors.SizeAll;
+        }
+
+        private void EndDrag()
+        {
+            dragging = false;
+            dragEntry = null;
+            grid.Cursor = null;
+            if (Mouse.Captured == grid) Mouse.Capture(null);
         }
 
         // Element UI style drag handle that sits left of every row.
@@ -461,18 +474,21 @@ namespace ItemViewer
             var border = new FrameworkElementFactory(typeof(Border));
             border.SetValue(Control.BackgroundProperty, Brushes.Transparent);
             border.SetValue(FrameworkElement.CursorProperty, System.Windows.Input.Cursors.SizeAll);
-            border.SetValue(FrameworkElement.ToolTipProperty, L("拖动调整顺序", "Drag to reorder"));
-            border.AddHandler(UIElement.MouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler(delegate(object sender, System.Windows.Input.MouseButtonEventArgs e)
+            border.SetValue(FrameworkElement.ToolTipProperty, L("按住并上下拖动调整顺序", "Press and drag up or down to reorder"));
+            border.SetValue(FrameworkElement.MinHeightProperty, 22.0);
+            border.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
+            border.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler(delegate(object sender, System.Windows.Input.MouseButtonEventArgs e)
             {
                 if (!arrange) return;
-                dragEntry = (sender as FrameworkElement) == null ? null : (sender as FrameworkElement).DataContext as ItemEntry;
+                FrameworkElement element = sender as FrameworkElement;
+                BeginDrag(element == null ? null : element.DataContext as ItemEntry);
                 e.Handled = true;
-            }));
+            }), true);
             var grip = new FrameworkElementFactory(typeof(VectorPath));
             grip.SetValue(VectorPath.DataProperty, RankGeometry());
-            grip.SetValue(Shape.FillProperty, new SolidColorBrush(Color.FromRgb(120, 140, 160)));
-            grip.SetValue(FrameworkElement.WidthProperty, 11.0);
-            grip.SetValue(FrameworkElement.HeightProperty, 11.0);
+            grip.SetValue(Shape.FillProperty, new SolidColorBrush(Color.FromRgb(150, 172, 196)));
+            grip.SetValue(FrameworkElement.WidthProperty, 13.0);
+            grip.SetValue(FrameworkElement.HeightProperty, 13.0);
             grip.SetValue(Shape.StretchProperty, Stretch.Uniform);
             grip.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
             grip.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
@@ -759,6 +775,12 @@ namespace ItemViewer
             if (reloaded.RankOf(movedRow.Id) < 0) throw new Exception("Saved arrangement is empty.");
             SetArrange(false); RefreshLayout();
             if (saveButton.Visibility != Visibility.Collapsed) throw new Exception("Save order button stays visible outside arrange mode.");
+            SetArrange(true); RefreshLayout();
+            BeginDrag((ItemEntry)grid.Items[0]);
+            if (!Dragging || dragEntry == null) throw new Exception("Drag handle did not start a drag.");
+            EndDrag();
+            if (Dragging || dragEntry != null) throw new Exception("Drag did not stop.");
+            SetArrange(false); RefreshLayout();
         }
 
         private void RefreshLayout() { Dispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background, new Action(delegate { })); }

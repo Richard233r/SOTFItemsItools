@@ -81,6 +81,9 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("修复拖动无效：改为鼠标捕获后实时换位，不再依赖系统拖放。", "Fixed dragging: rows now swap live under a captured mouse instead of relying on OLE drag and drop."),
+                L("拖动时鼠标指针切换为四向箭头，松开即结束，拖动过程无需保存也能继续调整。", "The cursor turns into a four way arrow while dragging and releasing ends it."));
+            AddEntry(panel, "v7", "2026-11-30", false,
                 L("搜索框右侧新增“排列”按钮，图标按 Element UI 的 rank 图标绘制成矢量图形。", "Added an Arrange button next to the search box, using a vector version of the Element UI rank icon."),
                 L("每行最左侧新增拖动按钮，启用排列后可直接拖动调整顺序。", "Every row now has a drag handle on the left; after enabling Arrange the rows can be dragged into any order."),
                 L("表格底部新增“保存排列”按钮，保存后写入 item-order.log 记录文件。", "A Save order button at the bottom of the table writes the result to item-order.log."),
