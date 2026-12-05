@@ -81,7 +81,12 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
-                L("设置页背景图片只显示文件名，不再显示完整路径。", "The settings page now shows only the background file name instead of the full path."),
+                L("物品分栏扩展为十项，新增“其他”与“钥匙卡”分栏。", "The tabs grew to ten, adding Other and Key cards."),
+                L("物品页只保留可使用的物品与可合成材料，用途不明确的收藏、奖杯、躯体、货币等移入“其他”。", "The item tab keeps only usable and craftable things; unclear collectibles, trophies, body parts and currency moved to Other."),
+                L("维护、访客、VIP 三张钥匙卡独立成页。", "The maintenance, guest and VIP key cards have their own tab."),
+                L("移除应急背包（351）与 Holoville 通知 A~D 四条记录，现存 364 条。", "Removed the grab and go bag (351) and the four Holoville notice rows, leaving 364 records."));
+            AddEntry(panel, "v4", "2026-11-30", false,
+                L("设置页背景图片只显示文件名，不再显示完整路径。", "The settings page shows only the background file name instead of the full path."),
                 L("文件仍保留在原位置，清除与重新选择逻辑不变。", "The file stays where it is and the clear / reselect behaviour is unchanged."));
             AddEntry(panel, "v3", "2026-11-30", false,
                 L("剪报、笔记、教派标志、小说统一归入书页分栏，书页栏现收录全部印刷类物品。", "Newspaper cutouts, notes, cult signs and novels now share the page tab, which holds every printed item."),

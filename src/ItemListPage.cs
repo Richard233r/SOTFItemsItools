@@ -44,8 +44,8 @@ namespace ItemViewer
         private TranslateTransform noticeShift;
         private readonly List<Border> tabBorders = new List<Border>();
         private readonly List<TextBlock> tabLabels = new List<TextBlock>();
-        private static readonly string[] GroupNamesZh = { "物品", "服饰", "食物", "药品", "护甲", "蓝图", "书页", "神器碎片" };
-        private static readonly string[] GroupNamesEn = { "Items", "Clothing", "Food", "Medicine", "Armor", "Blueprints", "Pages", "Artifact pieces" };
+        private static readonly string[] GroupNamesZh = { "物品", "其他", "服饰", "食物", "药品", "护甲", "钥匙卡", "蓝图", "书页", "神器碎片" };
+        private static readonly string[] GroupNamesEn = { "Items", "Other", "Clothing", "Food", "Medicine", "Armor", "Key cards", "Blueprints", "Pages", "Artifact pieces" };
         private int group;
         private Grid layout;
 
@@ -183,12 +183,12 @@ namespace ItemViewer
             for (int i = 0; i < GroupNamesZh.Length; i++)
             {
                 int index = i;
-                var label = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+                var label = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
                 var pill = new Border
                 {
                     Child = label,
-                    Padding = new Thickness(12, 6, 12, 6),
-                    Margin = new Thickness(0, 0, 8, 6),
+                    Padding = new Thickness(10, 5, 10, 5),
+                    Margin = new Thickness(0, 0, 6, 6),
                     CornerRadius = new CornerRadius(6),
                     BorderThickness = new Thickness(1),
                     Cursor = System.Windows.Input.Cursors.Hand
@@ -369,7 +369,30 @@ namespace ItemViewer
             "409", // 四分之三原木 Three Quarter Log
             "576", // 四分之一木板 Quarter Log Plank
             "577", // 半块木板 Half Log Plank
-            "578"  // 四分之三木板 Three Quarter Log Plank
+            "578", // 四分之三木板 Three Quarter Log Plank
+            "351", // 应急背包 Grab & Go Bag
+            "562", // Holoville 通知 A
+            "563", // Holoville 通知 B
+            "564", // Holoville 通知 C
+            "565"  // Holoville 通知 D
+        };
+
+        // Key cards get their own tab.
+        private static readonly HashSet<string> KeyCardIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "566", // 维护钥匙卡 Maintenance Key Card
+            "567", // 访客钥匙卡 Guest Key Card
+            "568"  // VIP 钥匙卡 VIP Key Card
+        };
+
+        // The item tab only keeps things that can be used or crafted. Everything whose purpose is
+        // unclear (trophies, body parts, currency, junk collectibles) moves to the Other tab.
+        private static readonly HashSet<string> OtherIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "340","391","410","412","430","435","467","480","481","482","496","497","498","502",
+            "509","518","524","525","526","528","529","552","589","590","592","617","627","628",
+            "630","631","633","636","637","642","643","644","646","647","648","650","651","652",
+            "693","705","707","715","716","721","728","729"
         };
 
         // Garments, food and drink, medicine and body armour. Listed by item id so every row
@@ -396,24 +419,27 @@ namespace ItemViewer
             "473","494","519","554","572","593","727"
         };
 
-        // Tab order: items, clothing, food, medicine, armour, blueprints, pages, artifact pieces.
+        // Tab order: items, other, clothing, food, medicine, armour, key cards, blueprints, pages,
+        // artifact pieces.
         private static int Classify(string id, string cn, string en)
         {
             string chinese = cn ?? "";
             string english = en ?? "";
-            if (chinese.IndexOf("神器碎片", StringComparison.Ordinal) >= 0 || english.IndexOf("Artifact Piece", StringComparison.OrdinalIgnoreCase) >= 0) return 7;
-            if (chinese.IndexOf("蓝图", StringComparison.Ordinal) >= 0 || english.IndexOf("Blueprint", StringComparison.OrdinalIgnoreCase) >= 0) return 5;
-            if (chinese.IndexOf("书页", StringComparison.Ordinal) >= 0 || chinese.EndsWith("页", StringComparison.Ordinal) || english.IndexOf("Page", StringComparison.OrdinalIgnoreCase) >= 0) return 6;
+            if (chinese.IndexOf("神器碎片", StringComparison.Ordinal) >= 0 || english.IndexOf("Artifact Piece", StringComparison.OrdinalIgnoreCase) >= 0) return 9;
+            if (chinese.IndexOf("蓝图", StringComparison.Ordinal) >= 0 || english.IndexOf("Blueprint", StringComparison.OrdinalIgnoreCase) >= 0) return 7;
+            if (chinese.IndexOf("书页", StringComparison.Ordinal) >= 0 || chinese.EndsWith("页", StringComparison.Ordinal) || english.IndexOf("Page", StringComparison.OrdinalIgnoreCase) >= 0) return 8;
             // Documents and mails read like pages, so they share the page tab.
-            if (chinese.IndexOf("文件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("邮件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("打印件", StringComparison.Ordinal) >= 0) return 6;
-            if (english.IndexOf("Document", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Email", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("E-Mail", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Mail", StringComparison.OrdinalIgnoreCase) >= 0) return 6;
+            if (chinese.IndexOf("文件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("邮件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("打印件", StringComparison.Ordinal) >= 0) return 8;
+            if (english.IndexOf("Document", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Email", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("E-Mail", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Mail", StringComparison.OrdinalIgnoreCase) >= 0) return 8;
             // Newspaper cutouts, notes, cult signs and novels are printed matter as well.
-            if (chinese.IndexOf("剪报", StringComparison.Ordinal) >= 0 || chinese.IndexOf("笔记", StringComparison.Ordinal) >= 0 || chinese.IndexOf("教派标志", StringComparison.Ordinal) >= 0 || chinese.IndexOf("小说", StringComparison.Ordinal) >= 0) return 6;
-            if (english.IndexOf("Newspaper Cutout", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Note", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Cult Sign", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Novel", StringComparison.OrdinalIgnoreCase) >= 0) return 6;
-            if (ClothingIds.Contains(id)) return 1;
-            if (FoodIds.Contains(id)) return 2;
-            if (MedicineIds.Contains(id)) return 3;
-            if (ArmorIds.Contains(id)) return 4;
+            if (chinese.IndexOf("剪报", StringComparison.Ordinal) >= 0 || chinese.IndexOf("笔记", StringComparison.Ordinal) >= 0 || chinese.IndexOf("教派标志", StringComparison.Ordinal) >= 0 || chinese.IndexOf("小说", StringComparison.Ordinal) >= 0) return 8;
+            if (english.IndexOf("Newspaper Cutout", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Note", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Cult Sign", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Novel", StringComparison.OrdinalIgnoreCase) >= 0) return 8;
+            if (KeyCardIds.Contains(id)) return 6;
+            if (ClothingIds.Contains(id)) return 2;
+            if (FoodIds.Contains(id)) return 3;
+            if (MedicineIds.Contains(id)) return 4;
+            if (ArmorIds.Contains(id)) return 5;
+            if (OtherIds.Contains(id)) return 1;
             return 0;
         }
 
@@ -483,33 +509,45 @@ namespace ItemViewer
             if (noticeText == null || (noticeText.Text ?? "").IndexOf("spawnitem", StringComparison.Ordinal) < 0) throw new Exception("Announcement text is missing.");
             if (noticeViewport.ActualWidth < 1 || noticeText.DesiredSize.Width < 1) throw new Exception("Announcement marquee was not laid out.");
             if (!noticeShift.HasAnimatedProperties) throw new Exception("Announcement marquee is not scrolling.");
-            if (tabBorders.Count != 8) throw new Exception("Expected eight category tabs.");
-            int itemsOnly = Count(0), clothing = Count(1), food = Count(2), medicine = Count(3), armor = Count(4), blueprints = Count(5), pages = Count(6), pieces = Count(7);
+            if (tabBorders.Count != 10) throw new Exception("Expected ten category tabs.");
+            int itemsOnly = Count(0), other = Count(1), clothing = Count(2), food = Count(3), medicine = Count(4), armor = Count(5), keys = Count(6), blueprints = Count(7), pages = Count(8), pieces = Count(9);
             if (clothing < 15 || food < 30 || medicine < 5 || armor < 7) throw new Exception("New categories look wrong: " + clothing + "/" + food + "/" + medicine + "/" + armor);
+            if (keys != 3) throw new Exception("Key card tab should hold three rows: " + keys);
+            if (other < 30) throw new Exception("Other tab looks too small: " + other);
             if (blueprints < 20 || pages < 20 || pieces < 1 || itemsOnly < 100) throw new Exception("Category counts look wrong: " + itemsOnly + "/" + blueprints + "/" + pages + "/" + pieces);
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("邮件", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Mails are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("文件", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Documents are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("小说", StringComparison.Ordinal) >= 0; }) < 4) throw new Exception("Novels are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("笔记", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Notes are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
-            if (itemsOnly + clothing + food + medicine + armor + blueprints + pages + pieces != items.Count) throw new Exception("Categories do not cover every row.");
-            SelectGroup(5); RefreshLayout();
-            if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");
+            foreach (ItemEntry entry in items)
+            {
+                if (entry.Group != 0) continue;
+                if ((entry.Cn ?? "").IndexOf("通知", StringComparison.Ordinal) >= 0) throw new Exception("Notification rows are still listed: " + entry.Cn);
+                if ((entry.Cn ?? "").IndexOf("应急背包", StringComparison.Ordinal) >= 0) throw new Exception("The grab and go bag is still listed.");
+            }
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("邮件", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Mails are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("文件", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Documents are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("小说", StringComparison.Ordinal) >= 0; }) < 4) throw new Exception("Novels are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("笔记", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Notes are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 8 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
+            if (itemsOnly + other + clothing + food + medicine + armor + keys + blueprints + pages + pieces != items.Count) throw new Exception("Categories do not cover every row.");
             SelectGroup(7); RefreshLayout();
+            if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");
+            SelectGroup(9); RefreshLayout();
             if (grid.Items.Count != pieces) throw new Exception("Artifact piece tab did not filter.");
-            SelectGroup(1); RefreshLayout();
-            if (grid.Items.Count != clothing) throw new Exception("Clothing tab did not filter.");
             SelectGroup(2); RefreshLayout();
-            if (grid.Items.Count != food) throw new Exception("Food tab did not filter.");
+            if (grid.Items.Count != clothing) throw new Exception("Clothing tab did not filter.");
             SelectGroup(3); RefreshLayout();
-            if (grid.Items.Count != medicine) throw new Exception("Medicine tab did not filter.");
+            if (grid.Items.Count != food) throw new Exception("Food tab did not filter.");
             SelectGroup(4); RefreshLayout();
+            if (grid.Items.Count != medicine) throw new Exception("Medicine tab did not filter.");
+            SelectGroup(5); RefreshLayout();
             if (grid.Items.Count != armor) throw new Exception("Armor tab did not filter.");
-            search.Text = "故事"; SelectGroup(6); RefreshLayout();
+            SelectGroup(6); RefreshLayout();
+            if (grid.Items.Count != 3) throw new Exception("Key card tab did not filter.");
+            SelectGroup(1); RefreshLayout();
+            if (grid.Items.Count != other) throw new Exception("Other tab did not filter.");
+            search.Text = "故事"; SelectGroup(8); RefreshLayout();
             if (grid.Items.Count < 1) throw new Exception("Search inside a category did not work.");
             search.Text = ""; SelectGroup(0); RefreshLayout();
-            search.Text = "340";
+            search.Text = "392";
             RefreshLayout();
             if (grid.Items.Count != 1) throw new Exception("Item ID search did not return exactly one row: " + grid.Items.Count);
             search.Text = "木棍";

@@ -106,16 +106,6 @@ namespace ItemViewer
                 GlyphTypeface glyphTypeface;
                 if (!window.FontFamily.GetTypefaces().First().TryGetGlyphTypeface(out glyphTypeface) || !glyphTypeface.FamilyNames.Values.Contains("MiSans")) throw new Exception("Original MiSans font did not load.");
                 Capture("settings-preview.png");
-                // Preview the background card with a real file so the capture shows the file name only.
-                string sampleBackground = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png");
-                BitmapSource samplePixels = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[] { 40, 70, 110, 255, 90, 120, 160, 255, 40, 70, 110, 255, 90, 120, 160, 255 }, 8);
-                PngBitmapEncoder sampleEncoder = new PngBitmapEncoder(); sampleEncoder.Frames.Add(BitmapFrame.Create(samplePixels));
-                using (Stream sampleStream = File.Create(sampleBackground)) sampleEncoder.Save(sampleStream);
-                settings.PreviewBackground(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png"), true);
-                await Task.Delay(300); window.UpdateLayout(); Capture("settings-background-preview.png");
-                settings.PreviewBackground("", false);
-                File.Delete(sampleBackground);
-                await Task.Delay(200);
                 ScrollViewer scroll = settings.Scroll;
                 scroll.ScrollToTop();
                 window.Width = 640; window.Height = 480; await Task.Delay(500); window.UpdateLayout(); scroll.UpdateLayout();
@@ -127,22 +117,34 @@ namespace ItemViewer
                 if (scroll.VerticalOffset < 1) throw new Exception("Settings mouse wheel did not scroll.");
                 Capture("settings-compact-preview.png");
                 scroll.ScrollToBottom(); window.UpdateLayout(); await Task.Delay(200); Capture("settings-bottom-preview.png"); scroll.ScrollToTop();
-                window.Width = 1050; window.Height = 700;
+                window.Width = 1050; window.Height = 700; await Task.Delay(400); window.UpdateLayout();
+                // Preview the background card with a real file so the capture shows the file name only.
+                string sampleBackground = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png");
+                BitmapSource samplePixels = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[] { 40, 70, 110, 255, 90, 120, 160, 255, 40, 70, 110, 255, 90, 120, 160, 255 }, 8);
+                PngBitmapEncoder sampleEncoder = new PngBitmapEncoder(); sampleEncoder.Frames.Add(BitmapFrame.Create(samplePixels));
+                using (Stream sampleStream = File.Create(sampleBackground)) sampleEncoder.Save(sampleStream);
+                settings.PreviewBackground(sampleBackground, true);
+                await Task.Delay(300); window.UpdateLayout(); Capture("settings-background-preview.png");
+                settings.PreviewBackground("", false);
+                File.Delete(sampleBackground);
+                await Task.Delay(150);
                 if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Item list navigation failed.");
                 await Task.Delay(600); window.UpdateLayout(); itemsPage.Verify(); Capture("item-list-preview.png");
-                itemsPage.ShowGroup(1); await Task.Delay(200); window.UpdateLayout(); Capture("clothing-preview.png");
-                itemsPage.ShowGroup(2); await Task.Delay(200); window.UpdateLayout(); Capture("food-preview.png");
-                itemsPage.ShowGroup(4); await Task.Delay(200); window.UpdateLayout(); Capture("armor-preview.png");
-                itemsPage.ShowGroup(5); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
-                itemsPage.ShowGroup(6); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
-                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
+                itemsPage.ShowGroup(1); await Task.Delay(200); window.UpdateLayout(); Capture("other-preview.png");
+                itemsPage.ShowGroup(2); await Task.Delay(200); window.UpdateLayout(); Capture("clothing-preview.png");
+                itemsPage.ShowGroup(3); await Task.Delay(200); window.UpdateLayout(); Capture("food-preview.png");
+                itemsPage.ShowGroup(5); await Task.Delay(200); window.UpdateLayout(); Capture("armor-preview.png");
+                itemsPage.ShowGroup(6); await Task.Delay(200); window.UpdateLayout(); Capture("keycard-preview.png");
+                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
+                itemsPage.ShowGroup(8); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
+                itemsPage.ShowGroup(9); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
                 itemsPage.ShowGroup(0); await Task.Delay(100);
                 if (FindAncestorScroll(itemsPage) != null) throw new Exception("Item list page shows an outer scroll bar.");
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
                 changelog.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eight categories, three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, ten categories, three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
