@@ -25,10 +25,10 @@ namespace ItemViewer
         public string Id { get; set; }
         public string Cn { get; set; }
         public string En { get; set; }
-        // 0 = item, 1 = blueprint, 2 = page, 3 = artifact piece.
+        // Tab the row belongs to: 0 = items, 1 = other, 2 = pages.
         public int Group { get; set; }
-        // Animal head trophies are shown inside the collapsible panel, never as ordinary rows.
-        public bool IsAnimalHead { get; set; }
+        // Inside the item tab: 0 = plain row, 1..9 = collapsible section.
+        public int Section { get; set; }
     }
 
     // Item viewer home page: a top search box in the translation toolbox style and a
@@ -38,7 +38,12 @@ namespace ItemViewer
         private readonly Window owner;
         private readonly ViewerSettings settings;
         private readonly ObservableCollection<ItemEntry> items = new ObservableCollection<ItemEntry>();
-        private readonly ObservableCollection<ItemEntry> animalRows = new ObservableCollection<ItemEntry>();
+        private readonly Dictionary<int, ObservableCollection<ItemEntry>> sectionRows = new Dictionary<int, ObservableCollection<ItemEntry>>();
+        private readonly Dictionary<int, Wpf.Ui.Controls.CardExpander> sectionExpanders = new Dictionary<int, Wpf.Ui.Controls.CardExpander>();
+        private readonly Dictionary<int, DataGrid> sectionGrids = new Dictionary<int, DataGrid>();
+        private readonly Dictionary<int, TextBlock> sectionTitles = new Dictionary<int, TextBlock>();
+        private readonly Dictionary<int, TextBlock> sectionHints = new Dictionary<int, TextBlock>();
+        private readonly Dictionary<int, FrameworkElement> sectionHeaders = new Dictionary<int, FrameworkElement>();
         private readonly UiTextBox search = new UiTextBox();
         private readonly TextBlock count = new TextBlock();
         private readonly DataGrid grid = new DataGrid();
@@ -50,8 +55,12 @@ namespace ItemViewer
         private TranslateTransform noticeShift;
         private readonly List<Border> tabBorders = new List<Border>();
         private readonly List<TextBlock> tabLabels = new List<TextBlock>();
-        private static readonly string[] GroupNamesZh = { "物品", "其他", "服饰", "食物", "药品", "护甲", "钥匙卡", "种子", "蓝图", "书页", "神器碎片" };
-        private static readonly string[] GroupNamesEn = { "Items", "Other", "Clothing", "Food", "Medicine", "Armor", "Key cards", "Seeds", "Blueprints", "Pages", "Artifact pieces" };
+        private static readonly string[] GroupNamesZh = { "物品", "其他", "书页" };
+        private static readonly string[] GroupNamesEn = { "Items", "Other", "Pages" };
+        // Sections that live inside the item tab as collapsible groups, in display order.
+        private static readonly string[] SectionNamesZh = { "", "动物头颅", "服饰", "食物", "药品", "护甲", "钥匙卡", "种子", "蓝图", "神器碎片" };
+        private static readonly string[] SectionNamesEn = { "", "Animal heads", "Clothing", "Food", "Medicine", "Armor", "Key cards", "Seeds", "Blueprints", "Artifact pieces" };
+        private const int SectionCount = 9;
         private int group;
         private Grid layout;
         private readonly ItemOrder order;
@@ -62,12 +71,10 @@ namespace ItemViewer
         private bool arrange;
         private bool dragging;
         private ItemEntry dragEntry;
-        private Border animalToggle;
-        private DataGrid animalGrid;
-        private Panel animalSection;
-        private TextBlock animalLabel;
-        private VectorPath animalChevron;
-        private bool animalExpanded;
+        private ScrollViewer sectionScroll;
+        private FrameworkElement headerRow;
+        private ScrollViewer listViewer;
+        private StackPanel sectionStack;
 
         public ItemListPage(Window target, ViewerSettings preferences, string dataDirectory)
         {
@@ -131,19 +138,31 @@ namespace ItemViewer
             ConfigureGrid();
 
             var cardContent = new Grid();
+            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            // The animal section sits under the table, inside the same card: a header row plus a panel
-            // that opens in place when expanded.
-            Panel animalPanel = AnimalSection();
-            animalSection = animalPanel;
-            Grid.SetRow(animalPanel, 1);
-            cardContent.Children.Add(animalPanel);
-            Grid.SetRow(grid, 0);
-            cardContent.Children.Add(grid);
-            count.Margin = new Thickness(12, 2, 12, 10);
+            // The column titles stay pinned above the scroll; only the rows travel.
+            FrameworkElement header = HeaderRow();
+            headerRow = header;
+            Grid.SetRow(header, 0);
+            cardContent.Children.Add(header);
+            // One scroll for the whole list: plain rows first, then the collapsible sections.
+            var listStack = new StackPanel { Orientation = Orientation.Vertical };
+            grid.Margin = new Thickness(0);
+            listStack.Children.Add(grid);
+            FrameworkElement sections = SectionArea();
+            listStack.Children.Add(sections);
+            var listScroll = new ScrollViewer
+            {
+                Content = listStack,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            listViewer = listScroll;
+            Grid.SetRow(listScroll, 1);
+            cardContent.Children.Add(listScroll);
+            count.Margin = new Thickness(12, 6, 12, 10);
             count.HorizontalAlignment = HorizontalAlignment.Center;
             count.TextAlignment = TextAlignment.Center;
             count.VerticalAlignment = VerticalAlignment.Center;
@@ -156,7 +175,7 @@ namespace ItemViewer
             saveButton.MouseLeftButtonUp += delegate { SaveOrder(); };
             saveButton.Visibility = Visibility.Collapsed;
             saveRow.Children.Add(saveButton);
-            orderHint = new TextBlock { FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            orderHint = new TextBlock { FontSize = 12, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             orderHint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
             saveRow.Children.Add(orderHint);
             Grid.SetRow(saveRow, 3);
@@ -170,9 +189,11 @@ namespace ItemViewer
             var viewport = (FrameworkElement)owner.FindName("RootNavigation");
             Action resize = delegate
             {
-                // Small guard band so the page never spawns an outer scroll bar.
-                if (viewport.ActualHeight > 1) layout.Height = Math.Max(0, viewport.ActualHeight - layout.Margin.Top - layout.Margin.Bottom - 6);
+                // Fit the page to its real host height so nothing is pushed past the bottom edge.
+                double host = ActualHeight > 1 ? ActualHeight : viewport.ActualHeight;
+                if (host > 1) layout.Height = Math.Max(0, host - layout.Margin.Top - layout.Margin.Bottom - 2);
             };
+            SizeChanged += delegate { resize(); };
             viewport.SizeChanged += delegate { resize(); };
 
             noticeViewport.SizeChanged += delegate { StartMarquee(); };
@@ -337,39 +358,88 @@ namespace ItemViewer
             if (orderHint != null) orderHint.Text = L("已保存排列，记录文件：", "Saved, log file: ") + ItemOrder.FileName;
         }
 
-        // Collapsible animal head section that lives inside the item tab instead of its own tab.
-        // Collapsed it is a single row at the bottom of the table; expanded it opens a panel that
-        // holds the eleven heads, so they never mix with the ordinary item rows.
-        private Panel AnimalSection()
+        // Column titles pinned above the scroll; widths mirror the table columns exactly
+        // (44 handle, 120 id, 1.1 star Chinese, 1.6 star English, then the scroll bar gutter).
+        private FrameworkElement HeaderRow()
         {
-            animalLabel = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(154, 199, 245)) };
-            animalChevron = new VectorPath
+            return TableHeader(true, 42, 14);
+        }
+
+        // Same three titles for one section list, which has no drag handle column.
+        private FrameworkElement SectionHeaderRow()
+        {
+            FrameworkElement header = TableHeader(false, 34, 13.5);
+            header.Margin = new Thickness(0, 0, 0, 2);
+            return header;
+        }
+
+        // Shared three column title bar: optional 44px handle column, optional scroll bar gutter.
+        private FrameworkElement TableHeader(bool withGrip, double height, double fontSize)
+        {
+            var row = new Grid { Height = height, Background = new SolidColorBrush(Color.FromRgb(51, 51, 51)) };
+            if (withGrip) row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.6, GridUnitType.Star) });
+            if (withGrip) row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SystemParameters.VerticalScrollBarWidth) });
+            string[] titles = { L("物品 ID", "Item ID"), L("中文", "Chinese"), L("英文", "English") };
+            int firstColumn = withGrip ? 1 : 0;
+            for (int i = 0; i < titles.Length; i++)
             {
-                Data = Geometry.Parse("M0,0 L8,0 L4,5 Z"),
-                Fill = new SolidColorBrush(Color.FromRgb(154, 199, 245)),
-                Width = 8,
-                Height = 5,
-                Stretch = Stretch.Uniform,
-                Margin = new Thickness(6, 1, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-            row.Children.Add(animalLabel);
-            row.Children.Add(animalChevron);
-            animalToggle = new Border
+                var label = new TextBlock
+                {
+                    Text = titles[i],
+                    Foreground = Brushes.White,
+                    FontWeight = FontWeights.SemiBold,
+                    FontSize = fontSize,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                var cell = new Border
+                {
+                    Child = label,
+                    Padding = new Thickness(10, 0, 10, 0),
+                    BorderThickness = new Thickness(0, 0, i < titles.Length - 1 ? 1 : 0, 0),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(58, 58, 58))
+                };
+                Grid.SetColumn(cell, firstColumn + i);
+                row.Children.Add(cell);
+            }
+            return new Border
             {
                 Child = row,
-                Height = 42,
-                BorderThickness = new Thickness(0, 1, 0, 0),
+                BorderThickness = new Thickness(0, 0, 0, 1),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(58, 58, 58)),
-                Background = new SolidColorBrush(Color.FromRgb(43, 43, 43)),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch
+                Background = new SolidColorBrush(Color.FromRgb(51, 51, 51))
             };
-            animalToggle.MouseLeftButtonUp += delegate { animalExpanded = !animalExpanded; UpdateFilter(); };
+        }
 
-            animalGrid = new DataGrid
+        // Drawn after the last plain row of the item tab: one collapsible section per category,
+        // using the same expander card as the settings page. Nothing is pinned, the sections only
+        // show up once the list is scrolled past its last row.
+        private FrameworkElement SectionArea()
+        {
+            var stack = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 0, 4) };
+            for (int i = 1; i <= SectionCount; i++)
+            {
+                stack.Children.Add(SectionExpander(i));
+            }
+            sectionStack = stack;
+            return stack;
+        }
+
+        private Wpf.Ui.Controls.CardExpander SectionExpander(int index)
+        {
+            int number = index;
+            var title = new TextBlock { Text = "", FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+            var hint = new TextBlock { Text = "", FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0) };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
+            var header = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            header.Children.Add(title);
+            header.Children.Add(hint);
+
+            var list = new DataGrid
             {
                 AutoGenerateColumns = false,
                 CanUserAddRows = false,
@@ -382,46 +452,131 @@ namespace ItemViewer
                 SelectionUnit = DataGridSelectionUnit.FullRow,
                 HeadersVisibility = DataGridHeadersVisibility.None,
                 GridLinesVisibility = DataGridGridLinesVisibility.None,
-                Background = new SolidColorBrush(Color.FromRgb(39, 39, 39)),
+                Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 RowBackground = Brushes.Transparent,
                 AlternatingRowBackground = Brushes.Transparent,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                // Four rows tall at most: the panel scrolls instead of swallowing the item table.
-                MaxHeight = 42 * 4 + 2,
-                Visibility = Visibility.Collapsed
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Margin = new Thickness(0, 0, 0, 6)
             };
-            animalGrid.RowStyle = grid.RowStyle;
+            list.RowStyle = RowStyle(36);
+            // Sections are short, so every row is realised at once and grows the one outer scroll.
+            VirtualizingPanel.SetIsVirtualizing(list, false);
+            ScrollViewer.SetCanContentScroll(list, false);
 
             var display = new Style(typeof(TextBlock));
             display.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brushes.White));
+            display.Setters.Add(new Setter(TextBlock.FontSizeProperty, 13.5));
             display.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
             display.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
             display.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center));
             display.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center));
 
-            var idCol = new DataGridTextColumn { Binding = new Binding("Id"), Width = new DataGridLength(164), CellStyle = CellStyle(true), ElementStyle = display };
-            var cnCol = new DataGridTextColumn { Binding = new Binding("Cn"), Width = new DataGridLength(1.1, DataGridLengthUnitType.Star), MinWidth = 160, CellStyle = CellStyle(true), ElementStyle = display };
-            var enCol = new DataGridTextColumn { Binding = new Binding("En"), Width = new DataGridLength(1.6, DataGridLengthUnitType.Star), MinWidth = 220, CellStyle = CellStyle(false), ElementStyle = display };
-            animalGrid.Columns.Add(idCol);
-            animalGrid.Columns.Add(cnCol);
-            animalGrid.Columns.Add(enCol);
-            animalGrid.ItemsSource = animalRows;
+            list.Columns.Add(new DataGridTextColumn { Binding = new Binding("Id"), Width = new DataGridLength(120), CellStyle = CellStyle(true), ElementStyle = display });
+            list.Columns.Add(new DataGridTextColumn { Binding = new Binding("Cn"), Width = new DataGridLength(1.1, DataGridLengthUnitType.Star), MinWidth = 150, CellStyle = CellStyle(true), ElementStyle = display });
+            list.Columns.Add(new DataGridTextColumn { Binding = new Binding("En"), Width = new DataGridLength(1.6, DataGridLengthUnitType.Star), MinWidth = 200, CellStyle = CellStyle(false), ElementStyle = display });
 
-            var section = new StackPanel { Orientation = Orientation.Vertical };
-            section.Children.Add(animalToggle);
-            section.Children.Add(animalGrid);
-            return section;
+            ObservableCollection<ItemEntry> bucket;
+            if (!sectionRows.TryGetValue(number, out bucket)) { bucket = new ObservableCollection<ItemEntry>(); sectionRows[number] = bucket; }
+            list.ItemsSource = bucket;
+            sectionGrids[number] = list;
+            list.Margin = new Thickness(0, 0, 0, 6);
+
+            // Each open section repeats the column titles as its first row.
+            var body = new StackPanel { Orientation = Orientation.Vertical };
+            FrameworkElement sectionHeader = SectionHeaderRow();
+            sectionHeader.Margin = new Thickness(0, 0, 0, 2);
+            body.Children.Add(sectionHeader);
+            body.Children.Add(list);
+            sectionHeaders[number] = sectionHeader;
+
+            var expander = new Wpf.Ui.Controls.CardExpander
+            {
+                Header = header,
+                Icon = new Wpf.Ui.Controls.SymbolIcon { Symbol = Wpf.Ui.Controls.SymbolRegular.Tag24 },
+                Margin = new Thickness(12, 3, 12, 3),
+                ContentPadding = new Thickness(0, 0, 0, 4),
+                Content = body,
+                IsExpanded = false
+            };
+            expander.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            expander.Expanded += delegate { SyncSections(); };
+            expander.Collapsed += delegate { SyncSections(); };
+            sectionExpanders[number] = expander;
+            sectionTitles[number] = title;
+            sectionHints[number] = hint;
+            return expander;
         }
 
-        internal int AnimalHeadCount { get { return items.Count(delegate(ItemEntry entry) { return AnimalHeadIds.Contains(entry.Id); }); } }
-        internal int AnimalPanelCount { get { return animalRows.Count; } }
-        internal bool AnimalExpanded { get { return animalExpanded; } }
-        internal bool AnimalPanelVisible { get { return animalGrid != null && animalGrid.Visibility == Visibility.Visible; } }
-        internal void ToggleAnimals() { animalExpanded = !animalExpanded; UpdateFilter(); }
-        internal void SetAnimals(bool expanded) { animalExpanded = expanded; UpdateFilter(); }
+        internal int AnimalHeadCount { get { return SectionCountOf(1); } }
+        internal int SectionCountOf(int section)
+        {
+            ObservableCollection<ItemEntry> bucket;
+            return sectionRows.TryGetValue(section, out bucket) ? bucket.Count : 0;
+        }
+        internal bool AnimalExpanded { get { return IsSectionOpen(1); } }
+        internal bool AnimalPanelVisible { get { return IsSectionOpen(1); } }
+        internal bool IsSectionOpen(int section)
+        {
+            Wpf.Ui.Controls.CardExpander expander;
+            return sectionExpanders.TryGetValue(section, out expander) && expander.IsExpanded;
+        }
+        internal void ToggleAnimals() { SetAnimals(!AnimalExpanded); }
+        internal void SetAnimals(bool expanded) { SetSection(1, expanded); }
+        internal void SetSection(int section, bool expanded)
+        {
+            Wpf.Ui.Controls.CardExpander expander;
+            if (sectionExpanders.TryGetValue(section, out expander) && expander.IsExpanded != expanded) expander.IsExpanded = expanded;
+            SyncSections();
+        }
+
+        // Section titles, counts and visibility; also called when the tab or the search changes.
+        private void SyncSections()
+        {
+            bool queryEmpty = ((search.Text ?? "").Trim()).Length == 0;
+            bool visible = group == 0 && queryEmpty;
+            if (sectionStack != null) sectionStack.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            for (int i = 1; i <= SectionCount; i++)
+            {
+                TextBlock title, hint;
+                if (sectionTitles.TryGetValue(i, out title)) title.Text = L(SectionNamesZh[i], SectionNamesEn[i]);
+                if (sectionHints.TryGetValue(i, out hint))
+                {
+                    int count = SectionCountOf(i);
+                    hint.Text = count.ToString("N0") + (IsSectionOpen(i)
+                        ? L(" 项 · 点击标题收起", " items · click to fold")
+                        : L(" 项 · 点击标题展开", " items · click to open"));
+                }
+            }
+        }
         internal void ScrollToLast() { if (grid.Items.Count > 0) grid.ScrollIntoView(grid.Items[grid.Items.Count - 1]); }
+        internal void ScrollListTop() { if (listViewer != null) listViewer.ScrollToHome(); }
+        internal void ScrollListEnd() { if (listViewer != null) listViewer.ScrollToEnd(); }
+        internal FrameworkElement SectionCard(int section)
+        {
+            Wpf.Ui.Controls.CardExpander expander;
+            return sectionExpanders.TryGetValue(section, out expander) ? expander : null;
+        }
+        // Scrolls the single list so that one section card starts at the top of the viewport.
+        internal void ScrollToSection(int section)
+        {
+            Wpf.Ui.Controls.CardExpander expander;
+            if (!sectionExpanders.TryGetValue(section, out expander) || listViewer == null || sectionStack == null) return;
+            var content = (UIElement)listViewer.Content;
+            content.UpdateLayout();
+            listViewer.UpdateLayout();
+            double offset = sectionStack.TranslatePoint(new Point(0, 0), content).Y
+                + expander.TranslatePoint(new Point(0, 0), sectionStack).Y;
+            listViewer.ScrollToVerticalOffset(Math.Max(0, offset - 6));
+            listViewer.UpdateLayout();
+        }
+        // Opens one section and brings its card to the top of the list.
+        internal void ShowSection(int section)
+        {
+            SetSection(section, true);
+            ScrollToSection(section);
+        }
 
         private void UpdateTabs()
         {
@@ -471,6 +626,20 @@ namespace ItemViewer
             return style;
         }
 
+        private static Style RowStyle(double minHeight)
+        {
+            var rowStyle = new Style(typeof(DataGridRow));
+            rowStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, minHeight));
+            rowStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
+            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(48, 48, 48))));
+            rowStyle.Triggers.Add(hover);
+            var selected = new Trigger { Property = DataGridRow.IsSelectedProperty, Value = true };
+            selected.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(56, 56, 56))));
+            rowStyle.Triggers.Add(selected);
+            return rowStyle;
+        }
+
         private void ConfigureGrid()
         {
             grid.AutoGenerateColumns = false;
@@ -479,26 +648,19 @@ namespace ItemViewer
             grid.IsReadOnly = true;
             grid.SelectionMode = DataGridSelectionMode.Single;
             grid.SelectionUnit = DataGridSelectionUnit.FullRow;
-            grid.HeadersVisibility = DataGridHeadersVisibility.Column;
+            // Titles live in the pinned header above the scroll, not inside the table.
+            grid.HeadersVisibility = DataGridHeadersVisibility.None;
             grid.GridLinesVisibility = DataGridGridLinesVisibility.None;
             grid.Background = Brushes.Transparent;
             grid.BorderThickness = new Thickness(0);
             grid.RowBackground = Brushes.Transparent;
             grid.AlternatingRowBackground = Brushes.Transparent;
             grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-            grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            // Rows grow with the list; the card around it owns the single scroll bar.
+            grid.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
             grid.Margin = new Thickness(0);
 
-            var rowStyle = new Style(typeof(DataGridRow));
-            rowStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 42.0));
-            rowStyle.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
-            var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hover.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(48, 48, 48))));
-            rowStyle.Triggers.Add(hover);
-            var selected = new Trigger { Property = DataGridRow.IsSelectedProperty, Value = true };
-            selected.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(56, 56, 56))));
-            rowStyle.Triggers.Add(selected);
-            grid.RowStyle = rowStyle;
+            grid.RowStyle = RowStyle(42);
 
             var headerStyle = new Style(typeof(DataGridColumnHeader));
             headerStyle.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(51, 51, 51))));
@@ -513,6 +675,7 @@ namespace ItemViewer
 
             var display = new Style(typeof(TextBlock));
             display.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brushes.White));
+            display.Setters.Add(new Setter(TextBlock.FontSizeProperty, 14.0));
             display.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
             display.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
             display.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center));
@@ -645,22 +808,28 @@ namespace ItemViewer
                     }
                 }
             }
-            // A saved arrangement wins over the natural id order. Animal heads always stay as one
-            // block at the end of the item tab so they read as a group instead of being scattered.
+            // A saved arrangement wins over the natural id order. Rows that belong to a collapsible
+            // section always sit behind the plain rows, so the main table stays a clean list.
             loaded.Sort(delegate(ItemEntry a, ItemEntry b)
             {
-                bool headA = AnimalHeadIds.Contains(a.Id), headB = AnimalHeadIds.Contains(b.Id);
-                if (headA != headB) return headA ? 1 : -1;
+                bool sectionA = a.Group == 0 && SectionOf(a.Id, a.Cn, a.En) > 0;
+                bool sectionB = b.Group == 0 && SectionOf(b.Id, b.Cn, b.En) > 0;
+                if (sectionA != sectionB) return sectionA ? 1 : -1;
                 int rankA = order.RankOf(a.Id), rankB = order.RankOf(b.Id);
                 if (rankA != rankB) return rankA.CompareTo(rankB);
                 return long.Parse(a.Id).CompareTo(long.Parse(b.Id));
             });
             foreach (ItemEntry entry in loaded)
             {
-                entry.IsAnimalHead = AnimalHeadIds.Contains(entry.Id);
+                entry.Section = entry.Group == 0 ? SectionOf(entry.Id, entry.Cn, entry.En) : 0;
                 items.Add(entry);
-                // Heads live in the collapsible panel, so the main table never lists them.
-                if (entry.IsAnimalHead) animalRows.Add(entry);
+                // Section rows are listed inside their own collapsible group, not in the main table.
+                if (entry.Section > 0)
+                {
+                    ObservableCollection<ItemEntry> bucket;
+                    if (!sectionRows.TryGetValue(entry.Section, out bucket)) { bucket = new ObservableCollection<ItemEntry>(); sectionRows[entry.Section] = bucket; }
+                    bucket.Add(entry);
+                }
             }
         }
 
@@ -708,7 +877,14 @@ namespace ItemViewer
         {
             "340","391","410","412","430","435","467","480","481","482","496","497","498","502",
             "509","518","524","525","529","590","617","627","628",
-            "630","631","633","636","637","693","705","707","716","721","728"
+            "630","631","633","636","637","707","728"
+        };
+
+        // Printed matter that the name rules would not catch on their own, listed by id:
+        // 693 bunker map A, 705 circus pamphlet, 716 bible paper D, 721 bible paper scrap A.
+        private static readonly HashSet<string> PageIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "693","705","716","721"
         };
 
         // Garments, food and drink, medicine and body armour. Listed by item id so every row
@@ -735,29 +911,37 @@ namespace ItemViewer
             "473","494","519","554","572","593","727"
         };
 
-        // Tab order: items, other, clothing, food, medicine, armour, key cards, seeds, blueprints,
-        // pages, artifact pieces.
+        // Three tabs: items (with collapsible sections), other, pages.
         private static int Classify(string id, string cn, string en)
         {
             string chinese = cn ?? "";
             string english = en ?? "";
-            if (chinese.IndexOf("神器碎片", StringComparison.Ordinal) >= 0 || english.IndexOf("Artifact Piece", StringComparison.OrdinalIgnoreCase) >= 0) return 10;
-            if (chinese.IndexOf("蓝图", StringComparison.Ordinal) >= 0 || english.IndexOf("Blueprint", StringComparison.OrdinalIgnoreCase) >= 0) return 8;
-            if (chinese.IndexOf("书页", StringComparison.Ordinal) >= 0 || chinese.EndsWith("页", StringComparison.Ordinal) || english.IndexOf("Page", StringComparison.OrdinalIgnoreCase) >= 0) return 9;
+            if (PageIds.Contains(id)) return 2;
+            if (chinese.IndexOf("书页", StringComparison.Ordinal) >= 0 || chinese.EndsWith("页", StringComparison.Ordinal) || english.IndexOf("Page", StringComparison.OrdinalIgnoreCase) >= 0) return 2;
             // Documents and mails read like pages, so they share the page tab.
-            if (chinese.IndexOf("文件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("邮件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("打印件", StringComparison.Ordinal) >= 0) return 9;
-            if (english.IndexOf("Document", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Email", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("E-Mail", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Mail", StringComparison.OrdinalIgnoreCase) >= 0) return 9;
+            if (chinese.IndexOf("文件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("邮件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("打印件", StringComparison.Ordinal) >= 0) return 2;
+            if (english.IndexOf("Document", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Email", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("E-Mail", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Mail", StringComparison.OrdinalIgnoreCase) >= 0) return 2;
             // Newspaper cutouts, notes, cult signs and novels are printed matter as well.
-            if (chinese.IndexOf("剪报", StringComparison.Ordinal) >= 0 || chinese.IndexOf("笔记", StringComparison.Ordinal) >= 0 || chinese.IndexOf("教派标志", StringComparison.Ordinal) >= 0 || chinese.IndexOf("小说", StringComparison.Ordinal) >= 0) return 9;
-            if (english.IndexOf("Newspaper Cutout", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Note", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Cult Sign", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Novel", StringComparison.OrdinalIgnoreCase) >= 0) return 9;
-            // Every seed gets its own tab so the planting material stays together.
+            if (chinese.IndexOf("剪报", StringComparison.Ordinal) >= 0 || chinese.IndexOf("笔记", StringComparison.Ordinal) >= 0 || chinese.IndexOf("教派标志", StringComparison.Ordinal) >= 0 || chinese.IndexOf("小说", StringComparison.Ordinal) >= 0) return 2;
+            if (english.IndexOf("Newspaper Cutout", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Note", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Cult Sign", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Novel", StringComparison.OrdinalIgnoreCase) >= 0) return 2;
+            if (OtherIds.Contains(id)) return 1;
+            return 0;
+        }
+
+        // Section number for rows that belong to a collapsible group inside the item tab.
+        private static int SectionOf(string id, string cn, string en)
+        {
+            string chinese = cn ?? "";
+            string english = en ?? "";
+            if (chinese.IndexOf("神器碎片", StringComparison.Ordinal) >= 0 || english.IndexOf("Artifact Piece", StringComparison.OrdinalIgnoreCase) >= 0) return 9;
+            if (chinese.IndexOf("蓝图", StringComparison.Ordinal) >= 0 || english.IndexOf("Blueprint", StringComparison.OrdinalIgnoreCase) >= 0) return 8;
             if (chinese.IndexOf("种子", StringComparison.Ordinal) >= 0 || english.IndexOf("Seed", StringComparison.OrdinalIgnoreCase) >= 0) return 7;
             if (KeyCardIds.Contains(id)) return 6;
-            if (ClothingIds.Contains(id)) return 2;
-            if (FoodIds.Contains(id)) return 3;
-            if (MedicineIds.Contains(id)) return 4;
             if (ArmorIds.Contains(id)) return 5;
-            if (OtherIds.Contains(id)) return 1;
+            if (MedicineIds.Contains(id)) return 4;
+            if (FoodIds.Contains(id)) return 3;
+            if (ClothingIds.Contains(id)) return 2;
+            if (AnimalHeadIds.Contains(id)) return 1;
             return 0;
         }
 
@@ -807,8 +991,9 @@ namespace ItemViewer
             {
                 ItemEntry entry = (ItemEntry)value;
                 if (entry.Group != current) return false;
-                if (entry.IsAnimalHead) return false;
-                if (query.Length == 0) return true;
+                // Without a search the item tab only lists plain rows; section rows stay in their
+                // collapsible group. While searching every row of the tab is fair game.
+                if (query.Length == 0) return entry.Section == 0;
                 return (entry.Id ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                     || (entry.Cn ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                     || (entry.En ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -816,16 +1001,9 @@ namespace ItemViewer
             int shown = view.Cast<object>().Count();
             int total = items.Count(delegate(ItemEntry entry) { return entry.Group == current; });
             string unit = L(GroupNamesZh[current], GroupNamesEn[current]);
-            count.Text = L("显示 ", "Showing ") + shown.ToString("N0") + " / " + total.ToString("N0") + L(" 条", " ") + unit;
-            if (animalToggle != null)
-            {
-                int heads = AnimalHeadCount;
-                bool inItems = current == 0 && heads > 0;
-                if (animalSection != null) animalSection.Visibility = inItems ? Visibility.Visible : Visibility.Collapsed;
-                if (animalGrid != null) animalGrid.Visibility = inItems && animalExpanded ? Visibility.Visible : Visibility.Collapsed;
-                animalLabel.Text = L("动物头颅 ", "Animal heads ") + heads.ToString("N0") + (animalExpanded ? L(" 收起", " collapse") : L(" 展开", " expand"));
-                animalChevron.Data = Geometry.Parse(animalExpanded ? "M0,5 L8,5 L4,0 Z" : "M0,0 L8,0 L4,5 Z");
-            }
+            string tail = current == 0 && query.Length == 0 ? L("（其余在可展开分区里）", " (the rest sit in the sections below)") : "";
+            count.Text = L("显示 ", "Showing ") + shown.ToString("N0") + " / " + total.ToString("N0") + L(" 条", " ") + unit + tail;
+            SyncSections();
         }
 
         internal void Verify()
@@ -834,84 +1012,83 @@ namespace ItemViewer
             foreach (ItemEntry entry in items) { if (HiddenIds.Contains(entry.Id)) throw new Exception("Raw wood material is still listed: " + entry.Id + " " + entry.Cn); }
             if (items.Count == 377) throw new Exception("Raw wood rows were not removed.");
             if (grid.Columns.Count != 4) throw new Exception("Item table must have a drag handle column.");
+            if (headerRow == null) throw new Exception("The pinned column header row is missing.");
+            if (IsDescendantOf(headerRow, listViewer)) throw new Exception("The column header scrolls away with the rows.");
             if (arrange) throw new Exception("Arrange mode should start disabled.");
             if (noticeText == null || (noticeText.Text ?? "").IndexOf("spawnitem", StringComparison.Ordinal) < 0) throw new Exception("Announcement text is missing.");
             if (noticeViewport.ActualWidth < 1 || noticeText.DesiredSize.Width < 1) throw new Exception("Announcement marquee was not laid out.");
             if (!noticeShift.HasAnimatedProperties) throw new Exception("Announcement marquee is not scrolling.");
-            if (tabBorders.Count != 11) throw new Exception("Expected eleven category tabs.");
-            int itemsOnly = Count(0), other = Count(1), clothing = Count(2), food = Count(3), medicine = Count(4), armor = Count(5), keys = Count(6), seeds = Count(7), blueprints = Count(8), pages = Count(9), pieces = Count(10);
-            if (clothing < 15 || food < 30 || medicine < 5 || armor < 7) throw new Exception("New categories look wrong: " + clothing + "/" + food + "/" + medicine + "/" + armor);
-            if (keys != 3) throw new Exception("Key card tab should hold three rows: " + keys);
-            if (seeds < 10) throw new Exception("Seed tab looks too small: " + seeds);
+            if (tabBorders.Count != 3) throw new Exception("Expected three tabs: items, other, pages.");
+            int itemsAll = Count(0), other = Count(1), pages = Count(2);
+            int plain = items.Count(delegate(ItemEntry entry) { return entry.Group == 0 && entry.Section == 0; });
+            int clothing = SectionCountOf(2), food = SectionCountOf(3), medicine = SectionCountOf(4), armor = SectionCountOf(5), keys = SectionCountOf(6), seeds = SectionCountOf(7), blueprints = SectionCountOf(8), pieces = SectionCountOf(9);
+            if (clothing < 15 || food < 30 || medicine < 5 || armor < 7) throw new Exception("Category sections look wrong: " + clothing + "/" + food + "/" + medicine + "/" + armor);
+            if (keys != 3) throw new Exception("Key card section should hold three rows: " + keys);
+            if (seeds < 10) throw new Exception("Seed section looks too small: " + seeds);
             if (other < 30) throw new Exception("Other tab looks too small: " + other);
-            if (blueprints < 20 || pages < 20 || pieces < 1 || itemsOnly < 100) throw new Exception("Category counts look wrong: " + itemsOnly + "/" + blueprints + "/" + pages + "/" + pieces);
+            if (blueprints < 20 || pages < 20 || pieces < 1 || plain < 100) throw new Exception("Category counts look wrong: " + plain + "/" + blueprints + "/" + pages + "/" + pieces);
+            if (plain + SectionCountOf(1) + clothing + food + medicine + armor + keys + seeds + blueprints + pieces != itemsAll) throw new Exception("Sections do not cover the item tab.");
+            if (itemsAll + other + pages != items.Count) throw new Exception("Tabs do not cover every row.");
             foreach (ItemEntry entry in items)
             {
                 if (entry.Group != 0) continue;
                 if ((entry.Cn ?? "").IndexOf("通知", StringComparison.Ordinal) >= 0) throw new Exception("Notification rows are still listed: " + entry.Cn);
                 if ((entry.Cn ?? "").IndexOf("应急背包", StringComparison.Ordinal) >= 0) throw new Exception("The grab and go bag is still listed.");
-                if ((entry.Cn ?? "").IndexOf("种子", StringComparison.Ordinal) >= 0) throw new Exception("A seed is still in the item tab: " + entry.Cn);
             }
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("邮件", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Mails are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("文件", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Documents are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("小说", StringComparison.Ordinal) >= 0; }) < 4) throw new Exception("Novels are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("笔记", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Notes are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
-            if (itemsOnly + other + clothing + food + medicine + armor + keys + seeds + blueprints + pages + pieces != items.Count) throw new Exception("Categories do not cover every row.");
-            // Animal heads live in the item tab behind a collapsible section, not in their own tab.
-            int heads = AnimalHeadCount;
-            if (heads != 11) throw new Exception("Animal head count changed: " + heads);
-            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 1 && AnimalHeadIds.Contains(entry.Id); }) != 0) throw new Exception("An animal head is still in the other tab.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("邮件", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Mails are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("文件", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Documents are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("小说", StringComparison.Ordinal) >= 0; }) < 4) throw new Exception("Novels are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("笔记", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Notes are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 0 && PageIds.Contains(entry.Id); }) != 0) throw new Exception("Printed matter is still sitting in the item tab.");
+            int pageIds = items.Count(delegate(ItemEntry entry) { return entry.Group == 2 && PageIds.Contains(entry.Id); });
+            if (pageIds != PageIds.Count) throw new Exception("Not every map, pamphlet and bible paper reached the page tab: " + pageIds);
+
             SelectGroup(0); RefreshLayout();
-            if (animalToggle == null || animalToggle.Visibility != Visibility.Visible) throw new Exception("Animal section toggle is missing.");
-            if (AnimalExpanded) throw new Exception("Animal section should start collapsed.");
-            if (AnimalPanelVisible) throw new Exception("Animal panel must start closed.");
-            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Collapsed animal section still lists heads: " + grid.Items.Count);
-            ToggleAnimals(); RefreshLayout();
-            if (!AnimalExpanded) throw new Exception("Animal section did not expand.");
-            if (!AnimalPanelVisible) throw new Exception("Animal panel did not open below the table.");
-            if (AnimalPanelCount != heads) throw new Exception("Animal panel does not hold every head: " + AnimalPanelCount);
-            // Heads only live in the panel; the item table never mixes them with ordinary rows.
-            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal heads leaked into the item table: " + grid.Items.Count);
-            foreach (ItemEntry row in animalRows)
+            for (int i = 1; i <= SectionCount; i++)
             {
-                if (!AnimalHeadIds.Contains(row.Id)) throw new Exception("Animal panel holds a foreign row: " + row.Cn);
+                Wpf.Ui.Controls.CardExpander expander;
+                if (!sectionExpanders.TryGetValue(i, out expander)) throw new Exception("Missing section expander " + i);
+                if (sectionGrids[i].Items.Count != SectionCountOf(i)) throw new Exception("Section " + i + " list does not match its bucket.");
+                var body = expander.Content as StackPanel;
+                if (body == null || body.Children.Count != 2 || !ReferenceEquals(body.Children[0], sectionHeaders[i])) throw new Exception("Section " + i + " is missing its column titles as the first row.");
+                if (IsSectionOpen(i)) throw new Exception("Section " + i + " should start collapsed.");
             }
-            ToggleAnimals(); RefreshLayout();
-            if (AnimalPanelVisible) throw new Exception("Animal panel did not close again.");
-            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal section did not collapse again.");
-            SelectGroup(8); RefreshLayout();
-            if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");
-            SelectGroup(10); RefreshLayout();
-            if (grid.Items.Count != pieces) throw new Exception("Artifact piece tab did not filter.");
-            SelectGroup(2); RefreshLayout();
-            if (grid.Items.Count != clothing) throw new Exception("Clothing tab did not filter.");
-            SelectGroup(3); RefreshLayout();
-            if (grid.Items.Count != food) throw new Exception("Food tab did not filter.");
-            SelectGroup(4); RefreshLayout();
-            if (grid.Items.Count != medicine) throw new Exception("Medicine tab did not filter.");
-            SelectGroup(5); RefreshLayout();
-            if (grid.Items.Count != armor) throw new Exception("Armor tab did not filter.");
-            SelectGroup(6); RefreshLayout();
-            if (grid.Items.Count != 3) throw new Exception("Key card tab did not filter.");
-            SelectGroup(7); RefreshLayout();
-            if (grid.Items.Count != seeds) throw new Exception("Seed tab did not filter.");
+            if (grid.Items.Count != plain) throw new Exception("Item table should only list plain rows: " + grid.Items.Count);
+            // The sections ride at the end of the very same scroll, never pinned to the card bottom.
+            var strip = (StackPanel)listViewer.Content;
+            if (strip.Children.Count != 2 || !ReferenceEquals(strip.Children[0], grid) || !ReferenceEquals(strip.Children[1], sectionStack)) throw new Exception("Sections are not part of the item list itself.");
+            if (listViewer.ScrollableHeight <= 0) throw new Exception("The item list does not scroll past the sections.");
+            SetSection(2, true); RefreshLayout();
+            if (!IsSectionOpen(2)) throw new Exception("Clothing section did not open.");
+            if (grid.Items.Count != plain) throw new Exception("Opening a section changed the item table.");
+            SetSection(2, false); RefreshLayout();
+            if (IsSectionOpen(2)) throw new Exception("Clothing section did not close.");
+            SetSection(7, true); RefreshLayout();
+            if (sectionGrids[7].Items.Count != seeds) throw new Exception("Seed section lost rows.");
+            SetSection(7, false); RefreshLayout();
             SelectGroup(1); RefreshLayout();
             if (grid.Items.Count != other) throw new Exception("Other tab did not filter.");
-            search.Text = "故事"; SelectGroup(9); RefreshLayout();
+            SelectGroup(2); RefreshLayout();
+            if (grid.Items.Count != pages) throw new Exception("Pages tab did not filter.");
+            search.Text = "故事"; SelectGroup(2); RefreshLayout();
             if (grid.Items.Count < 1) throw new Exception("Search inside a category did not work.");
             search.Text = ""; SelectGroup(0); RefreshLayout();
             search.Text = "392";
             RefreshLayout();
             if (grid.Items.Count != 1) throw new Exception("Item ID search did not return exactly one row: " + grid.Items.Count);
+            // Searching reaches inside the collapsible sections as well.
+            search.Text = "鸭头";
+            RefreshLayout();
+            if (grid.Items.Count != 1) throw new Exception("Search does not look inside the sections: " + grid.Items.Count);
             search.Text = "木棍";
             RefreshLayout();
             int matched = grid.Items.Count;
             if (matched < 1 || matched > 10) throw new Exception("Item name search returned " + matched + " rows.");
             search.Text = "";
             RefreshLayout();
-            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Item search did not reset.");
+            if (grid.Items.Count != plain) throw new Exception("Item search did not reset.");
 
             // Arrange mode: drag handle, save button and a log file that remembers the order.
             SelectGroup(0); RefreshLayout();
@@ -937,6 +1114,16 @@ namespace ItemViewer
             EndDrag();
             if (Dragging || dragEntry != null) throw new Exception("Drag did not stop.");
             SetArrange(false); RefreshLayout();
+        }
+
+        private static bool IsDescendantOf(DependencyObject child, DependencyObject parent)
+        {
+            while (child != null)
+            {
+                if (ReferenceEquals(child, parent)) return true;
+                child = System.Windows.Media.VisualTreeHelper.GetParent(child);
+            }
+            return false;
         }
 
         private void RefreshLayout() { Dispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background, new Action(delegate { })); }

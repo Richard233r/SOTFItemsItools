@@ -2,7 +2,7 @@ namespace ItemViewer
 {
     internal static class AppVersion
     {
-        internal const string Number = "12";
+        internal const string Number = "14";
         internal static string Label(bool english) { return (english ? "Item Viewer v" : "物品查看器 v") + Number; }
         internal static string Label(string language) { return Label(language == "en-US"); }
     }

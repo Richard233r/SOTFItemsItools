@@ -81,9 +81,17 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
-                L("“动物头颅”改成真正的展开面板：展开后 11 个头颅只出现在展开的面板里，主表不再混入这些条目。", "Animal heads now open in a real panel: expanded, the eleven heads appear only inside the panel and never in the main table."),
-                L("面板带自己的滚动条，最多同时显示四行，主表仍可继续浏览。", "The panel scrolls on its own and shows four rows at a time, leaving the main table usable."),
-                L("折叠后只留一行“动物头颅 11 展开”，表格回到 111 条物品。", "Collapsed, only the Animal heads 11 row remains and the table returns to 111 items."));
+                L("物品分栏合并为一项大列表：普通物品排在前面，服饰、食物、药品、护甲、钥匙卡、种子、蓝图、神器碎片、动物头颅依次作为列表末尾的分区。", "The item tab is now one long list: ordinary rows first, then clothing, food, medicine, armor, key cards, seeds, blueprints, artifact pieces and animal heads as sections at the end."),
+                L("展开与收起不再锁在页面底部，整张列表只有一条滚动条，滚过最后一条普通物品才会看到分区卡片。", "Nothing is pinned to the bottom any more: the list has a single scroll bar and the sections only appear once the last ordinary row scrolls past."),
+                L("分区沿用设置页的展开卡片样式：图标、标题与说明在左，箭头在右，展开后条目直接续在列表里，不再另开小窗滚动。", "The sections use the settings page expander card: icon, title and hint left, arrow right; expanded rows continue in the same list instead of scrolling inside a small box."),
+                L("分页胶囊由十一项收为物品、其他、书页三项，表格文字加大到 14px，分区标题加粗加大。", "The tabs shrank from eleven to items, other and pages; table text grew to 14px and section titles are larger and semibold."),
+                L("搜索时会同时检索分区内的条目，清空搜索后回到只看普通物品的状态。", "Search also looks inside the sections; clearing it returns to plain rows only."),
+                L("物品 ID、中文、英文三个表头固定在卡片顶部，列表滚动时始终可见；每个分区展开后，第一行也重复同一行表头。", "The item ID, Chinese and English column titles stay pinned at the top of the card while the list scrolls, and every opened section repeats the same title row as its first row."),
+                L("地堡地图A（693）、马戏团小册子（705）、圣经纸D（716）、圣经碎纸片A（721）由其他分栏移入书页，书页现为 60 条、其他 30 条。", "Bunker Map A (693), Circus Pamphlet (705), Bible Paper D (716) and Bible Paper Scrap A (721) moved from Other to pages, which now holds 60 rows while Other holds 30."));
+            AddEntry(panel, "v12", "2026-11-30", false,
+                L("“动物头颅”改成展开面板：展开后 11 个头颅只出现在面板里，主表不再混入这些条目。", "Animal heads opened in a panel: expanded, the eleven heads appeared only inside the panel, never in the main table."),
+                L("面板带自己的滚动条，最多同时显示四行，主表仍可继续浏览。", "The panel scrolled on its own and showed four rows at a time."),
+                L("折叠后只留一行“动物头颅 11 展开”，表格回到 111 条物品。", "Collapsed, only the Animal heads row remained and the table returned to 111 items."));
             AddEntry(panel, "v11", "2026-11-30", false,
                 L("“动物头颅”展开/折叠条从表格上方移入表格内部，作为列表最后一行的样式贴在表格底边。", "The Animal heads toggle moved from above the table into the table itself, styled as the last row of the list."),
                 L("展开后 11 个头颅连续排在物品列表末尾，不再和普通物品按 ID 混排。", "Expanded, the eleven heads now sit together at the end of the item list instead of being interleaved by ID."),

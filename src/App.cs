@@ -130,25 +130,23 @@ namespace ItemViewer
                 await Task.Delay(150);
                 if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Item list navigation failed.");
                 await Task.Delay(600); window.UpdateLayout(); itemsPage.Verify(); Capture("item-list-preview.png");
+                itemsPage.ShowGroup(0); itemsPage.ScrollListTop(); await Task.Delay(200); window.UpdateLayout(); Capture("item-list-preview.png");
+                itemsPage.ScrollListEnd(); await Task.Delay(250); window.UpdateLayout(); Capture("item-sections-preview.png");
                 itemsPage.ShowGroup(1); await Task.Delay(200); window.UpdateLayout(); Capture("other-preview.png");
-                itemsPage.ShowGroup(2); await Task.Delay(200); window.UpdateLayout(); Capture("clothing-preview.png");
-                itemsPage.ShowGroup(3); await Task.Delay(200); window.UpdateLayout(); Capture("food-preview.png");
-                itemsPage.ShowGroup(5); await Task.Delay(200); window.UpdateLayout(); Capture("armor-preview.png");
-                itemsPage.ShowGroup(6); await Task.Delay(200); window.UpdateLayout(); Capture("keycard-preview.png");
-                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("seeds-preview.png");
-                itemsPage.ShowGroup(8); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
-                itemsPage.ShowGroup(9); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
-                itemsPage.ShowGroup(10); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
-                itemsPage.ShowGroup(0); itemsPage.SetArrange(true); await Task.Delay(200); window.UpdateLayout(); Capture("arrange-preview.png"); itemsPage.SetArrange(false);
-                itemsPage.ShowGroup(0); itemsPage.SetAnimals(false); await Task.Delay(200); window.UpdateLayout(); Capture("animals-collapsed-preview.png");
-                itemsPage.SetAnimals(true); await Task.Delay(200); window.UpdateLayout(); itemsPage.ScrollToLast(); await Task.Delay(250); window.UpdateLayout(); Capture("animals-preview.png"); itemsPage.SetAnimals(false);
-                itemsPage.ShowGroup(0); await Task.Delay(100);
+                itemsPage.ShowGroup(2); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
+                itemsPage.ShowGroup(0); itemsPage.SetArrange(true); itemsPage.ScrollListTop(); await Task.Delay(250); window.UpdateLayout(); Capture("arrange-preview.png"); itemsPage.SetArrange(false);
+                itemsPage.ShowGroup(0); itemsPage.SetAnimals(false); itemsPage.ScrollListEnd(); await Task.Delay(250); window.UpdateLayout(); Capture("animals-collapsed-preview.png");
+                itemsPage.SetAnimals(true); await Task.Delay(250); itemsPage.ShowSection(1); await Task.Delay(350); window.UpdateLayout(); Capture("animals-preview.png"); itemsPage.SetAnimals(false);
+                itemsPage.ShowSection(2); await Task.Delay(350); itemsPage.ScrollToSection(2); await Task.Delay(150); window.UpdateLayout(); Capture("clothing-preview.png"); itemsPage.SetSection(2, false);
+                itemsPage.ShowSection(3); await Task.Delay(350); itemsPage.ScrollToSection(3); await Task.Delay(150); window.UpdateLayout(); Capture("food-preview.png"); itemsPage.SetSection(3, false);
+                itemsPage.ShowSection(8); await Task.Delay(350); itemsPage.ScrollToSection(8); await Task.Delay(150); window.UpdateLayout(); Capture("blueprint-preview.png"); itemsPage.SetSection(8, false);
+                itemsPage.ShowGroup(0); itemsPage.ScrollListTop(); await Task.Delay(100);
                 if (FindAncestorScroll(itemsPage) != null) throw new Exception("Item list page shows an outer scroll bar.");
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
                 changelog.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eleven categories, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, three tabs, nine collapsible sections, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
