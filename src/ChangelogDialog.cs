@@ -81,6 +81,10 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("“动物头颅”改成真正的展开面板：展开后 11 个头颅只出现在展开的面板里，主表不再混入这些条目。", "Animal heads now open in a real panel: expanded, the eleven heads appear only inside the panel and never in the main table."),
+                L("面板带自己的滚动条，最多同时显示四行，主表仍可继续浏览。", "The panel scrolls on its own and shows four rows at a time, leaving the main table usable."),
+                L("折叠后只留一行“动物头颅 11 展开”，表格回到 111 条物品。", "Collapsed, only the Animal heads 11 row remains and the table returns to 111 items."));
+            AddEntry(panel, "v11", "2026-11-30", false,
                 L("“动物头颅”展开/折叠条从表格上方移入表格内部，作为列表最后一行的样式贴在表格底边。", "The Animal heads toggle moved from above the table into the table itself, styled as the last row of the list."),
                 L("展开后 11 个头颅连续排在物品列表末尾，不再和普通物品按 ID 混排。", "Expanded, the eleven heads now sit together at the end of the item list instead of being interleaved by ID."),
                 L("排列模式下头颅始终留在末尾分块，不会被拖进普通物品中间。", "In arrange mode the heads stay as one block at the end and cannot be dragged between ordinary items."));

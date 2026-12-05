@@ -27,6 +27,8 @@ namespace ItemViewer
         public string En { get; set; }
         // 0 = item, 1 = blueprint, 2 = page, 3 = artifact piece.
         public int Group { get; set; }
+        // Animal head trophies are shown inside the collapsible panel, never as ordinary rows.
+        public bool IsAnimalHead { get; set; }
     }
 
     // Item viewer home page: a top search box in the translation toolbox style and a
@@ -36,6 +38,7 @@ namespace ItemViewer
         private readonly Window owner;
         private readonly ViewerSettings settings;
         private readonly ObservableCollection<ItemEntry> items = new ObservableCollection<ItemEntry>();
+        private readonly ObservableCollection<ItemEntry> animalRows = new ObservableCollection<ItemEntry>();
         private readonly UiTextBox search = new UiTextBox();
         private readonly TextBlock count = new TextBlock();
         private readonly DataGrid grid = new DataGrid();
@@ -60,6 +63,8 @@ namespace ItemViewer
         private bool dragging;
         private ItemEntry dragEntry;
         private Border animalToggle;
+        private DataGrid animalGrid;
+        private Panel animalSection;
         private TextBlock animalLabel;
         private VectorPath animalChevron;
         private bool animalExpanded;
@@ -129,11 +134,13 @@ namespace ItemViewer
             cardContent.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            // The animal section bar is pinned to the bottom edge of the table, inside the same frame,
-            // so it reads as the last row of the list instead of a separate bar above the table.
-            Border animalBar = AnimalToggle();
-            Grid.SetRow(animalBar, 0);
-            cardContent.Children.Add(animalBar);
+            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // The animal section sits under the table, inside the same card: a header row plus a panel
+            // that opens in place when expanded.
+            Panel animalPanel = AnimalSection();
+            animalSection = animalPanel;
+            Grid.SetRow(animalPanel, 1);
+            cardContent.Children.Add(animalPanel);
             Grid.SetRow(grid, 0);
             cardContent.Children.Add(grid);
             count.Margin = new Thickness(12, 2, 12, 10);
@@ -141,7 +148,7 @@ namespace ItemViewer
             count.TextAlignment = TextAlignment.Center;
             count.VerticalAlignment = VerticalAlignment.Center;
             count.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            Grid.SetRow(count, 1);
+            Grid.SetRow(count, 2);
             cardContent.Children.Add(count);
 
             var saveRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0, 12, 12) };
@@ -152,7 +159,7 @@ namespace ItemViewer
             orderHint = new TextBlock { FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             orderHint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
             saveRow.Children.Add(orderHint);
-            Grid.SetRow(saveRow, 2);
+            Grid.SetRow(saveRow, 3);
             cardContent.Children.Add(saveRow);
 
             Border card = Card(cardContent, new Thickness(0), new Thickness(8));
@@ -331,7 +338,9 @@ namespace ItemViewer
         }
 
         // Collapsible animal head section that lives inside the item tab instead of its own tab.
-        private Border AnimalToggle()
+        // Collapsed it is a single row at the bottom of the table; expanded it opens a panel that
+        // holds the eleven heads, so they never mix with the ordinary item rows.
+        private Panel AnimalSection()
         {
             animalLabel = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(154, 199, 245)) };
             animalChevron = new VectorPath
@@ -356,14 +365,60 @@ namespace ItemViewer
                 Background = new SolidColorBrush(Color.FromRgb(43, 43, 43)),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Bottom
+                VerticalAlignment = VerticalAlignment.Stretch
             };
             animalToggle.MouseLeftButtonUp += delegate { animalExpanded = !animalExpanded; UpdateFilter(); };
-            return animalToggle;
+
+            animalGrid = new DataGrid
+            {
+                AutoGenerateColumns = false,
+                CanUserAddRows = false,
+                CanUserDeleteRows = false,
+                CanUserResizeRows = false,
+                CanUserReorderColumns = false,
+                CanUserResizeColumns = false,
+                IsReadOnly = true,
+                SelectionMode = DataGridSelectionMode.Single,
+                SelectionUnit = DataGridSelectionUnit.FullRow,
+                HeadersVisibility = DataGridHeadersVisibility.None,
+                GridLinesVisibility = DataGridGridLinesVisibility.None,
+                Background = new SolidColorBrush(Color.FromRgb(39, 39, 39)),
+                BorderThickness = new Thickness(0),
+                RowBackground = Brushes.Transparent,
+                AlternatingRowBackground = Brushes.Transparent,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                // Four rows tall at most: the panel scrolls instead of swallowing the item table.
+                MaxHeight = 42 * 4 + 2,
+                Visibility = Visibility.Collapsed
+            };
+            animalGrid.RowStyle = grid.RowStyle;
+
+            var display = new Style(typeof(TextBlock));
+            display.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brushes.White));
+            display.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+            display.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+            display.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center));
+            display.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center));
+
+            var idCol = new DataGridTextColumn { Binding = new Binding("Id"), Width = new DataGridLength(164), CellStyle = CellStyle(true), ElementStyle = display };
+            var cnCol = new DataGridTextColumn { Binding = new Binding("Cn"), Width = new DataGridLength(1.1, DataGridLengthUnitType.Star), MinWidth = 160, CellStyle = CellStyle(true), ElementStyle = display };
+            var enCol = new DataGridTextColumn { Binding = new Binding("En"), Width = new DataGridLength(1.6, DataGridLengthUnitType.Star), MinWidth = 220, CellStyle = CellStyle(false), ElementStyle = display };
+            animalGrid.Columns.Add(idCol);
+            animalGrid.Columns.Add(cnCol);
+            animalGrid.Columns.Add(enCol);
+            animalGrid.ItemsSource = animalRows;
+
+            var section = new StackPanel { Orientation = Orientation.Vertical };
+            section.Children.Add(animalToggle);
+            section.Children.Add(animalGrid);
+            return section;
         }
 
         internal int AnimalHeadCount { get { return items.Count(delegate(ItemEntry entry) { return AnimalHeadIds.Contains(entry.Id); }); } }
+        internal int AnimalPanelCount { get { return animalRows.Count; } }
         internal bool AnimalExpanded { get { return animalExpanded; } }
+        internal bool AnimalPanelVisible { get { return animalGrid != null && animalGrid.Visibility == Visibility.Visible; } }
         internal void ToggleAnimals() { animalExpanded = !animalExpanded; UpdateFilter(); }
         internal void SetAnimals(bool expanded) { animalExpanded = expanded; UpdateFilter(); }
         internal void ScrollToLast() { if (grid.Items.Count > 0) grid.ScrollIntoView(grid.Items[grid.Items.Count - 1]); }
@@ -600,7 +655,13 @@ namespace ItemViewer
                 if (rankA != rankB) return rankA.CompareTo(rankB);
                 return long.Parse(a.Id).CompareTo(long.Parse(b.Id));
             });
-            foreach (ItemEntry entry in loaded) items.Add(entry);
+            foreach (ItemEntry entry in loaded)
+            {
+                entry.IsAnimalHead = AnimalHeadIds.Contains(entry.Id);
+                items.Add(entry);
+                // Heads live in the collapsible panel, so the main table never lists them.
+                if (entry.IsAnimalHead) animalRows.Add(entry);
+            }
         }
 
         // Raw wood materials are left out of the list entirely: logs (原木) and planks (木板),
@@ -742,13 +803,11 @@ namespace ItemViewer
             ICollectionView view = CollectionViewSource.GetDefaultView(items);
             string query = (search.Text ?? "").Trim();
             int current = group;
-            bool showHeads = animalExpanded;
             view.Filter = delegate(object value)
             {
                 ItemEntry entry = (ItemEntry)value;
                 if (entry.Group != current) return false;
-                // Animal head trophies stay folded away until the section is expanded.
-                if (!showHeads && AnimalHeadIds.Contains(entry.Id)) return false;
+                if (entry.IsAnimalHead) return false;
                 if (query.Length == 0) return true;
                 return (entry.Id ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                     || (entry.Cn ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
@@ -761,10 +820,9 @@ namespace ItemViewer
             if (animalToggle != null)
             {
                 int heads = AnimalHeadCount;
-                bool barVisible = current == 0 && heads > 0;
-                animalToggle.Visibility = barVisible ? Visibility.Visible : Visibility.Collapsed;
-                // Keep the last row clear so the pinned section bar never covers item rows.
-                grid.Margin = barVisible ? new Thickness(0, 0, 0, 42) : new Thickness(0);
+                bool inItems = current == 0 && heads > 0;
+                if (animalSection != null) animalSection.Visibility = inItems ? Visibility.Visible : Visibility.Collapsed;
+                if (animalGrid != null) animalGrid.Visibility = inItems && animalExpanded ? Visibility.Visible : Visibility.Collapsed;
                 animalLabel.Text = L("动物头颅 ", "Animal heads ") + heads.ToString("N0") + (animalExpanded ? L(" 收起", " collapse") : L(" 展开", " expand"));
                 animalChevron.Data = Geometry.Parse(animalExpanded ? "M0,5 L8,5 L4,0 Z" : "M0,0 L8,0 L4,5 Z");
             }
@@ -808,23 +866,20 @@ namespace ItemViewer
             SelectGroup(0); RefreshLayout();
             if (animalToggle == null || animalToggle.Visibility != Visibility.Visible) throw new Exception("Animal section toggle is missing.");
             if (AnimalExpanded) throw new Exception("Animal section should start collapsed.");
+            if (AnimalPanelVisible) throw new Exception("Animal panel must start closed.");
             if (grid.Items.Count != itemsOnly - heads) throw new Exception("Collapsed animal section still lists heads: " + grid.Items.Count);
             ToggleAnimals(); RefreshLayout();
             if (!AnimalExpanded) throw new Exception("Animal section did not expand.");
-            if (grid.Items.Count != itemsOnly) throw new Exception("Expanded animal section did not list every row: " + grid.Items.Count);
-            // The heads must form one contiguous block at the end of the item list.
-            int start = grid.Items.Count - heads;
-            for (int i = start; i < grid.Items.Count; i++)
+            if (!AnimalPanelVisible) throw new Exception("Animal panel did not open below the table.");
+            if (AnimalPanelCount != heads) throw new Exception("Animal panel does not hold every head: " + AnimalPanelCount);
+            // Heads only live in the panel; the item table never mixes them with ordinary rows.
+            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal heads leaked into the item table: " + grid.Items.Count);
+            foreach (ItemEntry row in animalRows)
             {
-                ItemEntry row = (ItemEntry)grid.Items[i];
-                if (!AnimalHeadIds.Contains(row.Id)) throw new Exception("Animal heads are not grouped at the end: " + row.Cn);
-            }
-            for (int i = 0; i < start; i++)
-            {
-                ItemEntry row = (ItemEntry)grid.Items[i];
-                if (AnimalHeadIds.Contains(row.Id)) throw new Exception("An animal head is mixed into the item rows: " + row.Cn);
+                if (!AnimalHeadIds.Contains(row.Id)) throw new Exception("Animal panel holds a foreign row: " + row.Cn);
             }
             ToggleAnimals(); RefreshLayout();
+            if (AnimalPanelVisible) throw new Exception("Animal panel did not close again.");
             if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal section did not collapse again.");
             SelectGroup(8); RefreshLayout();
             if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");
