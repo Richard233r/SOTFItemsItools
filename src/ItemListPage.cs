@@ -407,6 +407,9 @@ namespace ItemViewer
             // Documents and mails read like pages, so they share the page tab.
             if (chinese.IndexOf("文件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("邮件", StringComparison.Ordinal) >= 0 || chinese.IndexOf("打印件", StringComparison.Ordinal) >= 0) return 6;
             if (english.IndexOf("Document", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Email", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("E-Mail", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Mail", StringComparison.OrdinalIgnoreCase) >= 0) return 6;
+            // Newspaper cutouts, notes, cult signs and novels are printed matter as well.
+            if (chinese.IndexOf("剪报", StringComparison.Ordinal) >= 0 || chinese.IndexOf("笔记", StringComparison.Ordinal) >= 0 || chinese.IndexOf("教派标志", StringComparison.Ordinal) >= 0 || chinese.IndexOf("小说", StringComparison.Ordinal) >= 0) return 6;
+            if (english.IndexOf("Newspaper Cutout", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Note", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Cult Sign", StringComparison.OrdinalIgnoreCase) >= 0 || english.IndexOf("Novel", StringComparison.OrdinalIgnoreCase) >= 0) return 6;
             if (ClothingIds.Contains(id)) return 1;
             if (FoodIds.Contains(id)) return 2;
             if (MedicineIds.Contains(id)) return 3;
@@ -486,6 +489,10 @@ namespace ItemViewer
             if (blueprints < 20 || pages < 20 || pieces < 1 || itemsOnly < 100) throw new Exception("Category counts look wrong: " + itemsOnly + "/" + blueprints + "/" + pages + "/" + pieces);
             if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("邮件", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Mails are not filed under pages.");
             if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("文件", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Documents are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("小说", StringComparison.Ordinal) >= 0; }) < 4) throw new Exception("Novels are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("笔记", StringComparison.Ordinal) >= 0; }) < 10) throw new Exception("Notes are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 6 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
             if (itemsOnly + clothing + food + medicine + armor + blueprints + pages + pieces != items.Count) throw new Exception("Categories do not cover every row.");
             SelectGroup(5); RefreshLayout();
             if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");

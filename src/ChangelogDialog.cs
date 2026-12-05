@@ -81,14 +81,32 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("剪报、笔记、教派标志、小说统一归入书页分栏，书页栏现收录全部印刷类物品。", "Newspaper cutouts, notes, cult signs and novels now share the page tab, which holds every printed item."),
+                L("书页分栏条目增加，搜索仍在当前分栏内生效。", "The page tab grew; the search still stays inside the active tab."),
+                L("本次更新同时补录 v2 与 v1 的完整更新日志。", "This release also fills in the full v2 and v1 changelog entries."));
+            AddEntry(panel, "v2", "2026-11-30", false,
                 L("版本概览：八分栏物品查看、公告滚动条、精简设置、更新日志与版本化打包。", "Release overview: eight way item browsing, the announcement marquee, a trimmed settings page, the changelog and versioned packaging."),
                 L("物品按“物品 / 服饰 / 食物 / 药品 / 护甲 / 蓝图 / 书页 / 神器碎片”八栏展示，胶囊显示各栏条数，搜索只在当前分栏内生效。", "Items are split into eight tabs (items, clothing, food, medicine, armor, blueprints, pages, artifact pieces) with per tab counts, and the search stays inside the active tab."),
                 L("服饰、食物、药品、护甲按 ID 清单归类，蓝图、书页、神器碎片按名称识别，文件与邮件归入书页。", "Clothing, food, medicine and armor come from id lists; blueprints, pages and artifact pieces are recognised by name; documents and mails join the page tab."),
-                L("排除原木与木板系列材料 8 条，现收录 369 条记录，ID / 中文 / 英文三栏按 ID 升序居中显示。", "Eight log and plank rows are excluded, leaving 369 records shown in three centred columns ordered by ID."),
+                L("排除原木与木板系列材料 8 条，收录 369 条记录，ID / 中文 / 英文三栏按 ID 升序居中显示。", "Eight log and plank rows are excluded, leaving 369 records shown in three centred columns ordered by ID."),
                 L("搜索框上方为 Element UI 风格公告条，循环滚动显示 spawnitem 控制台命令提示。", "An Element UI style announcement bar above the search box scrolls the spawnitem console hint."),
                 L("侧栏固定展开且无收起按钮；设置只保留语言、背景、托盘、更新日志与关于。", "The sidebar stays expanded with no collapse button; settings keep language, background, tray, changelog and about only."),
-                L("每次更新递增版本号并输出独立命名的源码包，窗口标题、关于与日志共用同一版本号。", "Every update increments the version and ships its own named package; window title, about and changelog share one version."),
-                L("v1 及更早版本的逐条记录，将在下一次更新时一并补录。", "Detailed v1 and earlier entries will be filled in with the next update."));
+                L("每次更新递增版本号并输出独立命名的源码包，窗口标题、关于与日志共用同一版本号。", "Every update increments the version and ships its own named package; window title, about and changelog share one version."));
+            AddEntry(panel, "v1", "2026-11-30", false,
+                L("新增“物品 / 蓝图 / 书页 / 神器碎片”四个分栏，按名称归类并显示各栏条数，搜索只在当前分栏内生效。", "Added four tabs (items, blueprints, pages, artifact pieces) grouped by name with per tab counts; the search stays inside the active tab."),
+                L("搜索框上方新增公告滚动条，循环显示控制台添加物品命令提示。", "Added a scrolling announcement bar above the search box with the console add item command."),
+                L("软件图标改用随包图标，窗口、任务栏、标题栏与 EXE 图标保持一致；侧边栏改用书本图标。", "The bundled icon is used for the window, taskbar, title bar and executable; the sidebar uses a book icon."),
+                L("修复设置页下拉条：滚动条保持可见，滚轮、拖动滑块和触摸滑动均可滚动。", "Fixed the settings scroll bar: it stays visible and responds to the wheel, thumb dragging and touch."),
+                L("移除设置页的“网络与代理”分类及其全部功能，移除“存储空间”卡片。", "Removed the Network and proxy section with all of its controls, and the Storage card."),
+                L("移除侧边栏收起按钮，窗口变窄时侧栏也不再自动收起。", "Removed the sidebar collapse button; the pane no longer collapses when the window narrows."),
+                L("启动页改为物品列表，导航使用文本列表图标。", "The start page became the item list, with a text-list icon in the sidebar."),
+                L("新增物品 ID / 中文 / 英文 三栏表格，按 ID 升序整理，并支持表头分栏与行分隔。", "Added a three column item table (ID / Chinese / English) sorted by ID with split column headers."),
+                L("搜索框置于页面顶部，沿用翻译工具箱的搜索框与圆角卡片样式，其余内容统一放在同一个大圆角框内。", "The search box sits at the top in the translation toolbox style; everything else shares one large rounded card."),
+                L("文字统一居中，表头、单元格与计数行一致。", "All text is centred consistently across headers, cells and the counter row."),
+                L("软件名称、窗口标题、托盘提示与关于信息统一为“物品查看器”。", "The software name, window title, tray tooltip and about information read Item Viewer."));
+            AddEntry(panel, "v1 · 早期界面", "2026-11-12", false,
+                L("接入 Fluent 深色控件资源、MiSans 字体与侧栏选中动画。", "Adopted the Fluent dark control resources, the MiSans font and the sidebar selection animation."),
+                L("保留启动与设置两个导航入口。", "Kept the Start and Settings navigation entries."));
             scroll.Content = panel;
             grid.Children.Add(scroll);
             dialog.Content = grid;
