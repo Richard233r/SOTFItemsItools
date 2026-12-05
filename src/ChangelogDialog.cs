@@ -20,6 +20,7 @@ namespace ItemViewer
         // Author details shown on the about page; the address opens in the default browser.
         internal const string AuthorName = "Richard阿辰";
         internal const string BilibiliUrl = "https://space.bilibili.com/17479419";
+        internal const string CopyrightNotice = "本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。";
         internal static Hyperlink AuthorLink { get; private set; }
 
         private static TextBlock Text(string value, bool secondary = false)
@@ -138,6 +139,14 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-12-02", true,
+                L("版本概览：关于页面新增版权归属卡片，声明本作归属 Richard阿辰、最终解释权归作者所有、禁止随意修改转发魔改；EXE 属性同步写入版权信息。", "Release overview: the about page gains a copyright card stating the work belongs to Richard A-Chen, the author holds the final right of interpretation and unauthorised changes or redistribution are not allowed; the EXE metadata carries the same notice."),
+                L("关于页面新增“版权归属”卡片：本作归属 Richard阿辰，最终解释权归作者所有。", "The about page gains a Copyright card: the work belongs to Richard A-Chen and the author holds the final right of interpretation."),
+                L("明确任何人不得随意修改、转发或魔改本作及其衍生版本，转载引用需先征得作者同意并保留署名与来源。", "Modifying, redistributing or reworking the work and its derivatives is not allowed; quoting needs the author's consent and keeps the credit and source."),
+                L("版权卡片排在作者资料之后，两张卡默认展开，打开关于即可看到完整声明。", "The Copyright card follows the Author card; both start expanded so the notice is visible immediately."),
+                L("EXE 文件属性写入“Copyright © 2026 Richard阿辰，最终解释权归作者所有”。", "The executable metadata now carries the copyright and the interpretation notice."),
+                L("独立版文件夹内的使用说明同步补上版权声明。", "The standalone folder's readme also carries the copyright notice."),
+                L("设置页“背景图片”一栏固定只显示文件名，路径、盘符与文件夹都不再出现在界面上，名字过长时从开头截断并保留悬停提示。", "The Background image row shows the file name only: no drive, folder or path anywhere in the UI, and long names clip from the start with the name kept on hover."));
+            AddEntry(panel, "v15", "2026-12-02", false,
                 L("版本概览：关于页面新增作者资料卡片，哔哩哔哩主页以超链接文本“点我前往关注”呈现；本次同时输出独立版文件夹与源码包两种产物。", "Release overview: the about page gains an author card whose Bilibili page shows as the link text Follow me on Bilibili; this release ships both a standalone folder and a source package."),
                 L("关于窗口顶部新增“作者资料”卡片：作者 ID 为 Richard阿辰。", "The about window starts with an Author card listing the author ID Richard A-Chen."),
                 L("哔哩哔哩一行只显示“点我前往关注”，真实地址为 https://space.bilibili.com/17479419，悬停可看完整链接。", "The Bilibili row shows only Follow me on Bilibili; the address https://space.bilibili.com/17479419 appears on hover."),
@@ -234,6 +243,11 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddAuthorCard(panel);
+            AddCard(panel, L("版权归属", "Copyright"), L("归属作者所有", "All rights reserved by the author"), true, SymbolRegular.Shield24,
+                L("本作归属 " + AuthorName + "，最终解释权归作者所有。", "This work belongs to " + AuthorName + "; the author holds the final right of interpretation."),
+                L("任何人不得随意修改、转发或魔改本作及其衍生版本。", "No one may modify, redistribute or rework this work or its derivatives without permission."),
+                L("转载、引用或二次分发请先征得作者同意，并保留作者署名与来源。", "Quoting or redistributing requires the author's consent, with the author credit and source kept."),
+                L("作者主页：哔哩哔哩 " + BilibiliUrl, "Author page: Bilibili " + BilibiliUrl));
             AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.Info24,
                 L("独立物品查看器，界面使用 Fluent 深色风格。", "An independent item viewer with a Fluent dark interface."),
                 L("侧边栏包含物品列表与设置。", "The sidebar contains the item list and settings."),

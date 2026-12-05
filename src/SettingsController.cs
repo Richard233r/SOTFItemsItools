@@ -157,6 +157,22 @@ namespace ItemViewer
         }
 
         public void Dispose() { if (tray != null) { tray.Visible = false; if (tray.ContextMenuStrip != null) tray.ContextMenuStrip.Dispose(); tray.Dispose(); tray = null; } }
+        // Reads the read-only background row straight from the settings page object graph.
+        private static Wpf.Ui.Controls.TextBox FindImageNameBox(StackPanel panel)
+        {
+            foreach (object child in panel.Children)
+            {
+                var expander = child as Wpf.Ui.Controls.CardExpander;
+                var body = expander == null ? null : expander.Content as StackPanel;
+                if (body == null) continue;
+                foreach (object line in body.Children)
+                {
+                    var box = line as Wpf.Ui.Controls.TextBox;
+                    if (box != null && box.IsReadOnly) return box;
+                }
+            }
+            return null;
+        }
         public void Verify()
         {
             if (SectionCount != 5) throw new Exception("Expected five application settings cards.");
@@ -181,6 +197,12 @@ namespace ItemViewer
                 if (background.Source == null || background.Visibility != Visibility.Visible || background.Opacity != 0.73) throw new Exception("Background settings did not apply.");
                 File.Delete(imagePath); // OnLoad must release the original file.
                 settings.ImagePath = ""; settings.BackgroundEnabled = false; settings.Opacity = 0.35; ApplyBackground();
+                // A deep path must still render as a bare file name, never as a folder or drive.
+                settings.ImagePath = "C:\\Users\\name\\Pictures\\壁纸 4K.png"; ApplyBackground(); Render();
+                var nameBox = FindImageNameBox(content);
+                if (nameBox == null) throw new Exception("The background image row is missing.");
+                if (nameBox.Text != "壁纸 4K.png" || nameBox.Text.IndexOf('\\') >= 0 || nameBox.Text.IndexOf('/') >= 0 || nameBox.Text.IndexOf(':') >= 0) throw new Exception("The background row still shows a path: " + nameBox.Text);
+                settings.ImagePath = ""; ApplyBackground(); Render();
                 EnsureTray();
                 if (tray == null || !tray.Visible || tray.ContextMenuStrip.Items.Count != 2) throw new Exception("Tray initialization failed.");
                 Dispose();

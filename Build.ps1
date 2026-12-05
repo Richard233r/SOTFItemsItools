@@ -95,6 +95,8 @@ if ($Package) {
 4. 设置保存在 %LOCALAPPDATA%\ItemViewer\settings.xml，与 EXE 所在位置无关，换文件夹不影响已有设置。
 5. 作者：Richard阿辰
 
+版权归属：本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。
+
 哔哩哔哩：https://space.bilibili.com/17479419
 "@
     [IO.File]::WriteAllText((Join-Path $standaloneDir '使用说明.txt'), $guide, (New-Object System.Text.UTF8Encoding($true)))

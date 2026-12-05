@@ -14,6 +14,7 @@ using Wpf.Ui.Controls;
 [assembly: AssemblyTitle("物品查看器")]
 [assembly: AssemblyVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
 [assembly: AssemblyFileVersion(ItemViewer.AppVersion.Number + ".0.0.0")]
+[assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
 
 namespace ItemViewer
 {
@@ -154,11 +155,33 @@ namespace ItemViewer
                 if (authorLink == null || authorLink.NavigateUri == null || authorLink.NavigateUri.AbsoluteUri != ChangelogDialog.BilibiliUrl) throw new Exception("Author Bilibili hyperlink is missing.");
                 var linkRun = authorLink.Inlines.FirstInline as System.Windows.Documents.Run;
                 if (linkRun == null || linkRun.Text != "点我前往关注") throw new Exception("Author hyperlink text is wrong: [" + (linkRun == null ? "not a run" : linkRun.Text) + "]");
+                if (!HasNoticeText(about, "最终解释权归作者所有")) throw new Exception("Copyright notice card is missing.");
                 about.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, three tabs, nine collapsible sections, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, three tabs, nine collapsible sections, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
+        }
+        // Reads the about dialog's card bodies directly so collapsed styling cannot hide the notice.
+        private static bool HasNoticeText(FluentWindow dialog, string value)
+        {
+            var grid = dialog.Content as Grid;
+            if (grid == null) return false;
+            var scroll = grid.Children.Count > 1 ? grid.Children[1] as ScrollViewer : null;
+            var panel = scroll == null ? null : scroll.Content as StackPanel;
+            if (panel == null) return false;
+            foreach (object child in panel.Children)
+            {
+                var card = child as CardExpander;
+                var body = card == null ? null : card.Content as StackPanel;
+                if (body == null) continue;
+                foreach (object line in body.Children)
+                {
+                    var text = line as System.Windows.Controls.TextBlock;
+                    if (text != null && text.Text != null && text.Text.Contains(value)) return true;
+                }
+            }
+            return false;
         }
         private static ScrollViewer FindAncestorScroll(DependencyObject content)
         {
