@@ -81,6 +81,11 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("搜索框右侧新增“排列”按钮，图标按 Element UI 的 rank 图标绘制成矢量图形。", "Added an Arrange button next to the search box, using a vector version of the Element UI rank icon."),
+                L("每行最左侧新增拖动按钮，启用排列后可直接拖动调整顺序。", "Every row now has a drag handle on the left; after enabling Arrange the rows can be dragged into any order."),
+                L("表格底部新增“保存排列”按钮，保存后写入 item-order.log 记录文件。", "A Save order button at the bottom of the table writes the result to item-order.log."),
+                L("下次启动读取该记录文件，按上次保存的顺序排列所有物品。", "The next start reads that log and restores the saved arrangement."));
+            AddEntry(panel, "v6", "2026-11-30", false,
                 L("新增“种子”分栏，13 种可种植种子从物品栏独立出来。", "Added a Seeds tab: the 13 plantable seeds moved out of the item tab."),
                 L("分栏顺序为物品、其他、服饰、食物、药品、护甲、钥匙卡、种子、蓝图、书页、神器碎片。", "Tab order: items, other, clothing, food, medicine, armor, key cards, seeds, blueprints, pages, artifact pieces."),
                 L("物品栏同步移除种子条目，搜索仍限定在当前分栏。", "The item tab no longer lists seeds; the search still stays inside the active tab."));

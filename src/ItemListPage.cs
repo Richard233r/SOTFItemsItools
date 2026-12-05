@@ -12,8 +12,10 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using UiTextBox = Wpf.Ui.Controls.TextBox;
 using TextBlock = System.Windows.Controls.TextBlock;
+using VectorPath = System.Windows.Shapes.Path;
 
 namespace ItemViewer
 {
@@ -48,11 +50,19 @@ namespace ItemViewer
         private static readonly string[] GroupNamesEn = { "Items", "Other", "Clothing", "Food", "Medicine", "Armor", "Key cards", "Seeds", "Blueprints", "Pages", "Artifact pieces" };
         private int group;
         private Grid layout;
+        private readonly ItemOrder order;
+        private DataGridTemplateColumn gripColumn;
+        private Border arrangeButton;
+        private Border saveButton;
+        private TextBlock orderHint;
+        private bool arrange;
+        private ItemEntry dragEntry;
 
-        public ItemListPage(Window target, ViewerSettings preferences)
+        public ItemListPage(Window target, ViewerSettings preferences, string dataDirectory)
         {
             owner = target;
             settings = preferences;
+            order = new ItemOrder(dataDirectory);
             SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
             SetResourceReference(Control.FontFamilyProperty, "TextThemeFontFamily");
             Build();
@@ -94,15 +104,23 @@ namespace ItemViewer
             layout.Children.Add(tabs);
 
             search.TextChanged += delegate { UpdateFilter(); };
-            search.Margin = new Thickness(0, 0, 0, 12);
+            search.Margin = new Thickness(0, 0, 8, 12);
             search.TextAlignment = TextAlignment.Center;
-            Grid.SetRow(search, 2);
-            layout.Children.Add(search);
+            var searchRow = new Grid();
+            searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            searchRow.Children.Add(search);
+            Border arrangePill = ArrangeButton();
+            Grid.SetColumn(arrangePill, 1);
+            searchRow.Children.Add(arrangePill);
+            Grid.SetRow(searchRow, 2);
+            layout.Children.Add(searchRow);
 
             ConfigureGrid();
 
             var cardContent = new Grid();
             cardContent.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.Children.Add(grid);
             count.Margin = new Thickness(12, 2, 12, 10);
@@ -112,6 +130,17 @@ namespace ItemViewer
             count.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
             Grid.SetRow(count, 1);
             cardContent.Children.Add(count);
+
+            var saveRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0, 12, 12) };
+            saveButton = Pill(L("保存排列", "Save order"), true);
+            saveButton.MouseLeftButtonUp += delegate { SaveOrder(); };
+            saveButton.Visibility = Visibility.Collapsed;
+            saveRow.Children.Add(saveButton);
+            orderHint = new TextBlock { FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            orderHint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
+            saveRow.Children.Add(orderHint);
+            Grid.SetRow(saveRow, 2);
+            cardContent.Children.Add(saveRow);
 
             Border card = Card(cardContent, new Thickness(0), new Thickness(8));
             Grid.SetRow(card, 3);
@@ -207,6 +236,82 @@ namespace ItemViewer
             group = index;
             UpdateTabs();
             UpdateFilter();
+        }
+
+        // Element UI flat button look, adapted to WPF pills.
+        private Border Pill(string text, bool accent)
+        {
+            var label = new TextBlock { Text = text, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(accent ? Color.FromRgb(255, 255, 255) : Color.FromRgb(154, 199, 245)) };
+            var pill = new Border
+            {
+                Child = label,
+                Padding = new Thickness(12, 6, 12, 6),
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(42, 71, 102)),
+                Background = new SolidColorBrush(accent ? Color.FromRgb(38, 62, 88) : Color.FromRgb(28, 41, 55)),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            return pill;
+        }
+
+        // Element UI "rank" glyph (four arrows) drawn as vector paths, so no icon font is needed.
+        private static Geometry RankGeometry()
+        {
+            string data = "M7,1 L9.6,4 H4.4 Z M7,13 L4.4,10 H9.6 Z M1,7 L4,4.4 V9.6 Z M13,7 L10,9.6 V4.4 Z M5.8,5.8 H8.2 V8.2 H5.8 Z";
+            return Geometry.Parse(data);
+        }
+
+        private Border ArrangeButton()
+        {
+            var icon = new VectorPath { Data = RankGeometry(), Fill = new SolidColorBrush(Color.FromRgb(154, 199, 245)), Width = 12, Height = 12, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+            var label = new TextBlock { Text = L("排列", "Arrange"), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(154, 199, 245)) };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(icon);
+            row.Children.Add(label);
+            arrangeButton = new Border
+            {
+                Child = row,
+                Padding = new Thickness(12, 6, 12, 6),
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(42, 71, 102)),
+                Background = new SolidColorBrush(Color.FromRgb(28, 41, 55)),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            arrangeButton.MouseLeftButtonUp += delegate { SetArrange(!arrange); };
+            return arrangeButton;
+        }
+
+        internal void SetArrange(bool value)
+        {
+            arrange = value;
+            dragEntry = null;
+            arrangeButton.Background = new SolidColorBrush(arrange ? Color.FromRgb(38, 62, 88) : Color.FromRgb(28, 41, 55));
+            arrangeButton.BorderBrush = new SolidColorBrush(arrange ? Color.FromRgb(64, 158, 255) : Color.FromRgb(42, 71, 102));
+            if (saveButton != null) saveButton.Visibility = arrange ? Visibility.Visible : Visibility.Collapsed;
+            if (orderHint != null) orderHint.Text = arrange ? L("拖动左侧图标调整顺序，保存后写入排列记录", "Drag the left handle, then save the order") : "";
+            UpdateFilter();
+        }
+
+        // Reordering both the visible list and the master collection keeps every tab consistent.
+        internal void MoveEntry(ItemEntry dragged, ItemEntry target)
+        {
+            if (dragged == null || target == null || ReferenceEquals(dragged, target)) return;
+            int from = items.IndexOf(dragged);
+            int to = items.IndexOf(target);
+            if (from < 0 || to < 0) return;
+            items.Move(from, to);
+            UpdateFilter();
+        }
+
+        internal void SaveOrder()
+        {
+            order.Save(items);
+            if (orderHint != null) orderHint.Text = L("已保存排列，记录文件：", "Saved, log file: ") + ItemOrder.FileName;
         }
 
         private void UpdateTabs()
@@ -321,10 +426,75 @@ namespace ItemViewer
             enColumn.CellStyle = CellStyle(false);
             enColumn.ElementStyle = display;
 
+            grid.Columns.Add(GripColumn());
             grid.Columns.Add(idColumn);
             grid.Columns.Add(cnColumn);
             grid.Columns.Add(enColumn);
             grid.ItemsSource = items;
+
+            grid.PreviewMouseMove += delegate(object sender, System.Windows.Input.MouseEventArgs e)
+            {
+                if (!arrange || dragEntry == null) return;
+                if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) { dragEntry = null; return; }
+                System.Windows.DragDrop.DoDragDrop(grid, dragEntry, DragDropEffects.Move);
+            };
+            grid.DragOver += delegate(object sender, DragEventArgs e)
+            {
+                e.Effects = arrange ? DragDropEffects.Move : DragDropEffects.None;
+                e.Handled = true;
+            };
+            grid.Drop += delegate(object sender, DragEventArgs e)
+            {
+                if (!arrange) return;
+                ItemEntry target = EntryAt(e.OriginalSource as DependencyObject);
+                ItemEntry dragged = dragEntry ?? e.Data.GetData(typeof(ItemEntry)) as ItemEntry;
+                dragEntry = null;
+                if (target == null || dragged == null) return;
+                MoveEntry(dragged, target);
+                e.Handled = true;
+            };
+        }
+
+        // Element UI style drag handle that sits left of every row.
+        private DataGridTemplateColumn GripColumn()
+        {
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Control.BackgroundProperty, Brushes.Transparent);
+            border.SetValue(FrameworkElement.CursorProperty, System.Windows.Input.Cursors.SizeAll);
+            border.SetValue(FrameworkElement.ToolTipProperty, L("拖动调整顺序", "Drag to reorder"));
+            border.AddHandler(UIElement.MouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler(delegate(object sender, System.Windows.Input.MouseButtonEventArgs e)
+            {
+                if (!arrange) return;
+                dragEntry = (sender as FrameworkElement) == null ? null : (sender as FrameworkElement).DataContext as ItemEntry;
+                e.Handled = true;
+            }));
+            var grip = new FrameworkElementFactory(typeof(VectorPath));
+            grip.SetValue(VectorPath.DataProperty, RankGeometry());
+            grip.SetValue(Shape.FillProperty, new SolidColorBrush(Color.FromRgb(120, 140, 160)));
+            grip.SetValue(FrameworkElement.WidthProperty, 11.0);
+            grip.SetValue(FrameworkElement.HeightProperty, 11.0);
+            grip.SetValue(Shape.StretchProperty, Stretch.Uniform);
+            grip.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            grip.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(grip);
+
+            gripColumn = new DataGridTemplateColumn
+            {
+                Header = "",
+                Width = new DataGridLength(44),
+                CanUserSort = false,
+                CanUserResize = false,
+                CellTemplate = new DataTemplate { VisualTree = border }
+            };
+            return gripColumn;
+        }
+
+        private ItemEntry EntryAt(DependencyObject source)
+        {
+            while (source != null && !(source is DataGridRow)) source = VisualTreeHelper.GetParent(source);
+            DataGridRow row = source as DataGridRow;
+            if (row == null) return null;
+            return row.Item as ItemEntry;
         }
 
         private void LoadItems()
@@ -354,7 +524,13 @@ namespace ItemViewer
                     }
                 }
             }
-            loaded.Sort(delegate(ItemEntry a, ItemEntry b) { return long.Parse(a.Id).CompareTo(long.Parse(b.Id)); });
+            // A saved arrangement wins over the natural id order.
+            loaded.Sort(delegate(ItemEntry a, ItemEntry b)
+            {
+                int rankA = order.RankOf(a.Id), rankB = order.RankOf(b.Id);
+                if (rankA != rankB) return rankA.CompareTo(rankB);
+                return long.Parse(a.Id).CompareTo(long.Parse(b.Id));
+            });
             foreach (ItemEntry entry in loaded) items.Add(entry);
         }
 
@@ -507,7 +683,8 @@ namespace ItemViewer
             if (items.Count < 100) throw new Exception("Item data was not loaded.");
             foreach (ItemEntry entry in items) { if (HiddenIds.Contains(entry.Id)) throw new Exception("Raw wood material is still listed: " + entry.Id + " " + entry.Cn); }
             if (items.Count == 377) throw new Exception("Raw wood rows were not removed.");
-            if (grid.Columns.Count != 3) throw new Exception("Item table must have three columns.");
+            if (grid.Columns.Count != 4) throw new Exception("Item table must have a drag handle column.");
+            if (arrange) throw new Exception("Arrange mode should start disabled.");
             if (noticeText == null || (noticeText.Text ?? "").IndexOf("spawnitem", StringComparison.Ordinal) < 0) throw new Exception("Announcement text is missing.");
             if (noticeViewport.ActualWidth < 1 || noticeText.DesiredSize.Width < 1) throw new Exception("Announcement marquee was not laid out.");
             if (!noticeShift.HasAnimatedProperties) throw new Exception("Announcement marquee is not scrolling.");
@@ -563,6 +740,25 @@ namespace ItemViewer
             search.Text = "";
             RefreshLayout();
             if (grid.Items.Count != itemsOnly) throw new Exception("Item search did not reset.");
+
+            // Arrange mode: drag handle, save button and a log file that remembers the order.
+            SelectGroup(0); RefreshLayout();
+            SetArrange(true); RefreshLayout();
+            if (saveButton == null || saveButton.Visibility != Visibility.Visible) throw new Exception("Save order button is hidden in arrange mode.");
+            ItemEntry firstRow = items.Count > 0 ? (ItemEntry)grid.Items[0] : null;
+            ItemEntry movedRow = grid.Items.Count > 1 ? (ItemEntry)grid.Items[1] : null;
+            if (firstRow == null || movedRow == null) throw new Exception("Not enough rows to verify arrangement.");
+            MoveEntry(movedRow, firstRow); RefreshLayout();
+            if (!ReferenceEquals(grid.Items[0], movedRow)) throw new Exception("Drag reorder did not apply.");
+            SaveOrder();
+            if (!File.Exists(order.LogPath)) throw new Exception("Order log file was not written: " + order.LogPath);
+            if (order.SaveCount < 1) throw new Exception("Order log has no save entry.");
+            ItemOrder reloaded = new ItemOrder(System.IO.Path.GetDirectoryName(order.LogPath));
+            if (reloaded.SaveCount < 1) throw new Exception("Saved arrangement cannot be read back.");
+            if (reloaded.RankOf(movedRow.Id) >= reloaded.RankOf(firstRow.Id)) throw new Exception("Saved arrangement was not remembered.");
+            if (reloaded.RankOf(movedRow.Id) < 0) throw new Exception("Saved arrangement is empty.");
+            SetArrange(false); RefreshLayout();
+            if (saveButton.Visibility != Visibility.Collapsed) throw new Exception("Save order button stays visible outside arrange mode.");
         }
 
         private void RefreshLayout() { Dispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background, new Action(delegate { })); }

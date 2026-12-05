@@ -52,7 +52,7 @@ foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
 foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
-foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ItemOrder.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
