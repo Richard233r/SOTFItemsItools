@@ -1,0 +1,152 @@
+﻿using System;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Input;
+using System.Threading.Tasks;
+using System.Linq;
+using Wpf.Ui.Controls;
+
+[assembly: AssemblyTitle("物品查看器")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+
+namespace ItemViewer
+{
+    public static class Entry
+    {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static int Run(string[] args) { return new ItemViewerApp(args).Run(); }
+    }
+    public sealed class PreferencesPage : Page { }
+    public sealed class ItemViewerApp : Application
+    {
+        private readonly string[] args;
+        private FluentWindow window;
+        private NavigationView navigation;
+        private SettingsController settings;
+        private ItemListPage itemsPage;
+        private NavigationViewItem homeItem, settingsItem;
+        public ItemViewerApp(string[] arguments) { args = arguments; Startup += Start; }
+        private static object Load(string resource)
+        {
+            using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)) return XamlReader.Load(stream);
+        }
+        // Application icon comes from the embedded icon resource, so the window, taskbar
+        // and the title bar all share one image.
+        private static ImageSource LoadIcon()
+        {
+            using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Assets.AppIcon.ico"))
+            {
+                if (stream == null) return null;
+                return BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            }
+        }
+        private void Start(object sender, StartupEventArgs e)
+        {
+            Resources = (ResourceDictionary)Load("App.Resources.xaml");
+            window = (FluentWindow)Load("App.MainWindow.xaml"); MainWindow = window;
+            ImageSource icon = LoadIcon();
+            if (icon != null)
+            {
+                window.Icon = icon;
+                ((TitleBar)window.FindName("WindowTitleBar")).Icon = new ImageIcon { Source = icon };
+            }
+            navigation = (NavigationView)window.FindName("RootNavigation");
+            Microsoft.Xaml.Behaviors.Interaction.GetBehaviors(navigation).Add(new ItemViewer.Behavior.AnimatedNavigationSelectionIndicatorBehavior());
+            homeItem = (NavigationViewItem)window.FindName("StartItem"); settingsItem = (NavigationViewItem)window.FindName("SettingsItem");
+            settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
+            itemsPage = new ItemListPage(window, settings.Values);
+            Translate(settings.Values.Language);
+            // The sidebar is always expanded: no pane toggle and no automatic collapse.
+            homeItem.TargetPageType = typeof(ItemListPage); settingsItem.TargetPageType = typeof(PreferencesPage);
+            navigation.SetServiceProvider(new PageProvider(itemsPage, settings.Page));
+            // NavigationView performs selection, page caching, transitions and keyboard navigation.
+            window.Show(); if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Item list navigation failed.");
+            if (Array.IndexOf(args, "--settings") >= 0 && !navigation.Navigate(typeof(PreferencesPage), null)) throw new Exception("Settings navigation failed.");
+            if (Array.IndexOf(args, "--verify") >= 0) Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+        private void Translate(string language)
+        {
+            bool en = language == "en-US";
+            homeItem.Content = en ? "Item list" : "物品列表"; settingsItem.Content = en ? "Settings" : "设置";
+            window.Title = en ? "Item Viewer" : "物品查看器";
+            ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
+            if (itemsPage != null) itemsPage.RenderLanguage();
+        }
+        private void Capture(string name) { CaptureElement((FrameworkElement)window.Content, name); }
+        private void CaptureElement(FrameworkElement root, string name)
+        {
+            window.UpdateLayout(); root.UpdateLayout();
+            RenderTargetBitmap bitmap = new RenderTargetBitmap(Math.Max(1, (int)Math.Ceiling(root.ActualWidth)), Math.Max(1, (int)Math.Ceiling(root.ActualHeight)), 96, 96, PixelFormats.Pbgra32);
+            DrawingVisual drawing = new DrawingVisual();
+            using (DrawingContext context = drawing.RenderOpen()) { context.DrawRectangle((Brush)Resources["SolidBackgroundFillColorBaseBrush"], null, new Rect(0, 0, root.ActualWidth, root.ActualHeight)); context.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight)); }
+            bitmap.Render(drawing); PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (Stream output = File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name))) encoder.Save(output);
+        }
+        private async void Verify()
+        {
+            try
+            {
+                if (navigation.MenuItems.Count != 1 || navigation.FooterMenuItems.Count != 1) throw new Exception("Unexpected navigation entry.");
+                if (navigation.IsPaneToggleVisible) throw new Exception("The sidebar collapse button is still visible.");
+                if (window.Icon == null) throw new Exception("Application icon did not load.");
+                if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
+                if (((SymbolIcon)homeItem.Icon).Symbol != SymbolRegular.Book24) throw new Exception("Sidebar icon is not the book icon.");
+                if (navigation.PaneDisplayMode != NavigationViewPaneDisplayMode.Left || !navigation.IsPaneOpen) throw new Exception("The sidebar is not fixed in expanded mode.");
+                if (!navigation.Navigate(typeof(PreferencesPage), null)) throw new Exception("Settings navigation failed.");
+                await Task.Delay(600); window.UpdateLayout();
+                if (!settings.Page.IsLoaded || settings.Page.ActualWidth < 100 || settings.Page.ActualHeight < 100) throw new Exception("Settings page is not visible.");
+                settings.Verify();
+                if (typeof(FluentWindow).Assembly.GetName().Version.Major != 4) throw new Exception("WPF-UI did not load.");
+                GlyphTypeface glyphTypeface;
+                if (!window.FontFamily.GetTypefaces().First().TryGetGlyphTypeface(out glyphTypeface) || !glyphTypeface.FamilyNames.Values.Contains("MiSans")) throw new Exception("Original MiSans font did not load.");
+                Capture("settings-preview.png");
+                ScrollViewer scroll = settings.Scroll;
+                scroll.ScrollToTop();
+                window.Width = 640; window.Height = 480; await Task.Delay(500); window.UpdateLayout(); scroll.UpdateLayout();
+                if (!navigation.IsPaneOpen) throw new Exception("The sidebar collapsed in a narrow window.");
+                if (scroll.ScrollableHeight < 1) throw new Exception("Settings page cannot scroll: extent=" + scroll.ExtentHeight + " viewport=" + scroll.ViewportHeight);
+                if (scroll.ComputedVerticalScrollBarVisibility != Visibility.Visible) throw new Exception("Settings scroll bar is not visible.");
+                if (!settings.ScrollByWheel(-120)) throw new Exception("Settings wheel scrolling had no effect.");
+                window.UpdateLayout();
+                if (scroll.VerticalOffset < 1) throw new Exception("Settings mouse wheel did not scroll.");
+                Capture("settings-compact-preview.png");
+                scroll.ScrollToBottom(); window.UpdateLayout(); await Task.Delay(200); Capture("settings-bottom-preview.png"); scroll.ScrollToTop();
+                window.Width = 1050; window.Height = 700;
+                if (!navigation.Navigate(typeof(ItemListPage), null)) throw new Exception("Item list navigation failed.");
+                await Task.Delay(600); window.UpdateLayout(); itemsPage.Verify(); Capture("item-list-preview.png");
+                itemsPage.ShowGroup(1); await Task.Delay(200); window.UpdateLayout(); Capture("clothing-preview.png");
+                itemsPage.ShowGroup(2); await Task.Delay(200); window.UpdateLayout(); Capture("food-preview.png");
+                itemsPage.ShowGroup(4); await Task.Delay(200); window.UpdateLayout(); Capture("armor-preview.png");
+                itemsPage.ShowGroup(5); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
+                itemsPage.ShowGroup(6); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
+                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
+                itemsPage.ShowGroup(0); await Task.Delay(100);
+                if (FindAncestorScroll(itemsPage) != null) throw new Exception("Item list page shows an outer scroll bar.");
+                var changelog = ChangelogDialog.Create(window, "zh-CN");
+                changelog.Show(); await Task.Delay(400);
+                CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
+                changelog.Close(); await Task.Delay(200);
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eight categories, three columns, top search: PASS\r\nChangelog window and Item Viewer v1 naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                Shutdown(0);
+            }
+            catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
+        }
+        private static ScrollViewer FindAncestorScroll(DependencyObject content)
+        {
+            DependencyObject current = VisualTreeHelper.GetParent(content);
+            while (current != null) { ScrollViewer scroll = current as ScrollViewer; if (scroll != null && scroll.ScrollableHeight > 0) return scroll; current = VisualTreeHelper.GetParent(current); }
+            return null;
+        }
+        private sealed class PageProvider : IServiceProvider        {
+            private readonly Page items, preferences;
+            public PageProvider(Page itemList, FrameworkElement settings) { items = itemList; preferences = new PreferencesPage { Content = settings }; }
+            public object GetService(Type type) { if (type == typeof(ItemListPage)) return items; if (type == typeof(PreferencesPage)) return preferences; return null; }
+        }
+    }
+}

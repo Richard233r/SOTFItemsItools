@@ -1,0 +1,32 @@
+<!-- Main window: FluentWindow with the Fluent dark control styles, a fixed sidebar
+     (no collapse button) and a custom title bar. -->
+<ui:FluentWindow xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="物品查看器" Width="1050" Height="700" MinWidth="640" MinHeight="480"
+                 ExtendsContentIntoTitleBar="True"
+                 FontFamily="{StaticResource TextThemeFontFamily}"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                 WindowBackdropType="Auto" WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Image x:Name="BackgroundImage" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed" />
+        <ui:NavigationView x:Name="RootNavigation" Grid.Row="1"
+                           IsBackButtonVisible="Collapsed" IsPaneToggleVisible="False"
+                           PaneDisplayMode="Left" IsPaneOpen="True"
+                           IsTopSeparatorVisible="False" IsFooterSeparatorVisible="False"
+                           OpenPaneLength="160">
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem x:Name="StartItem" Content="物品列表" NavigationCacheMode="Enabled">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Book24" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.MenuItems>
+            <ui:NavigationView.FooterMenuItems>
+                <ui:NavigationViewItem x:Name="SettingsItem" Content="设置" NavigationCacheMode="Enabled">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Settings24" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+            </ui:NavigationView.FooterMenuItems>
+        </ui:NavigationView>
+        <ui:TitleBar x:Name="WindowTitleBar" Grid.Row="0" Title="物品查看器" />
+    </Grid>
+</ui:FluentWindow>

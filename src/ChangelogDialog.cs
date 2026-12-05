@@ -1,0 +1,137 @@
+﻿using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Wpf.Ui.Controls;
+using TextBlock = System.Windows.Controls.TextBlock;
+
+namespace ItemViewer
+{
+    // Same changelog window composition as the translation toolbox: FluentWindow, TitleBar,
+    // scrolling stack of CardExpander entries.
+    public static class ChangelogDialog
+    {
+        private static string language = "zh-CN";
+        private static string L(string zh, string en) { return language == "en-US" ? en : zh; }
+
+        private static TextBlock Text(string value, bool secondary = false)
+        {
+            var label = new TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
+            label.SetResourceReference(TextBlock.ForegroundProperty, secondary ? "TextFillColorTertiaryBrush" : "TextFillColorPrimaryBrush");
+            if (secondary) label.FontSize = 12;
+            return label;
+        }
+        private static void AddCard(StackPanel parent, string titleText, string detail, bool expanded, SymbolRegular icon, params string[] changes)
+        {
+            var header = new StackPanel();
+            var title = Text(titleText);
+            title.FontWeight = FontWeights.SemiBold;
+            header.Children.Add(title);
+            header.Children.Add(Text(detail, true));
+            var body = new StackPanel();
+            foreach (string change in changes)
+            {
+                var item = Text("•  " + change);
+                item.Margin = new Thickness(16, 8, 18, 4);
+                body.Children.Add(item);
+            }
+            var card = new CardExpander
+            {
+                Header = header,
+                Icon = new SymbolIcon(icon),
+                Content = body,
+                ContentPadding = new Thickness(0, 4, 0, 12),
+                Margin = new Thickness(0, 0, 0, 10),
+                IsExpanded = expanded
+            };
+            parent.Children.Add(card);
+        }
+        private static void AddEntry(StackPanel parent, string version, string date, bool current, params string[] changes)
+        {
+            AddCard(parent, version + (current ? L(" · 本次更新", " · Current release") : ""), date, current,
+                current ? SymbolRegular.ArrowDownload24 : SymbolRegular.Document24, changes);
+        }
+
+        public static FluentWindow Create(Window owner, string uiLanguage)
+        {
+            language = uiLanguage == "en-US" ? "en-US" : "zh-CN";
+            var dialog = new FluentWindow
+            {
+                Title = L("更新日志", "Changelog"),
+                Width = 560,
+                Height = 440,
+                MinWidth = 450,
+                MinHeight = 330,
+                Owner = owner,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ExtendsContentIntoTitleBar = true,
+                WindowBackdropType = WindowBackdropType.Auto
+            };
+            dialog.SetResourceReference(Control.FontFamilyProperty, "TextThemeFontFamily");
+            dialog.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            var titleBar = new TitleBar { Title = dialog.Title };
+            grid.Children.Add(titleBar);
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, PanningMode = PanningMode.VerticalOnly };
+            Grid.SetRow(scroll, 1);
+            var panel = new StackPanel { Margin = new Thickness(24, 16, 24, 24) };
+            var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
+            intro.Margin = new Thickness(0, 0, 0, 16);
+            panel.Children.Add(intro);
+            AddEntry(panel, "v1", "2026-11-30", true,
+                L("分类扩展为八项：物品、服饰、食物、药品、护甲、蓝图、书页、神器碎片，各类条数实时统计。", "The list now has eight tabs: items, clothing, food, medicine, armor, blueprints, pages and artifact pieces, each showing its own count."),
+                L("新增“物品 / 蓝图 / 书页 / 神器碎片”四个分栏，按物品名称自动归类并显示各类条数，搜索只在当前分栏内生效；信件与文件统一归入书页分栏。", "Added four tabs (items, blueprints, pages, artifact pieces) that group rows by name, show per tab counts, and scope the search to the active tab; mails and documents join the page tab."),
+                L("移除原木与木板系列材料（含四分之一、半根、四分之三变体）共 8 条记录。", "Removed the eight log and plank material rows, including the quarter, half and three quarter variants."),
+                L("搜索框上方新增公告滚动条，循环显示控制台添加物品命令提示。", "Added a scrolling announcement bar above the search box with the console add item command."),
+                L("软件图标改用随包图标，窗口、任务栏、标题栏与 EXE 图标保持一致；侧边栏改用书本图标。", "The application now uses the bundled icon for the window, taskbar, title bar and executable; the sidebar uses a book icon."),
+                L("修复设置页下拉条：滚动条保持可见，滚轮、拖动滑块和触摸滑动均可滚动。", "Fixed the settings scroll bar: it stays visible and responds to the wheel, thumb dragging and touch."),
+                L("移除设置页的“网络与代理”分类及其全部功能，移除“存储空间”卡片。", "Removed the Network and proxy section with all of its controls, and the Storage card."),
+                L("移除侧边栏收起按钮，窗口变窄时侧栏也不再自动收起。", "Removed the sidebar collapse button; the pane no longer collapses when the window narrows."),
+                L("启动页改为物品列表，导航使用文本列表图标。", "The start page is now the item list, with a text-list icon in the sidebar."),
+                L("新增物品 ID / 中文 / 英文 三栏表格，按 ID 升序整理，并支持表头分栏与行分隔。", "Added a three column item table (ID / Chinese / English) sorted by ID with split column headers."),
+                L("搜索框置于页面顶部，沿用翻译工具箱的搜索框与圆角卡片样式，其余内容统一放在同一个大圆角框内。", "The search box sits at the top in the translation toolbox style; everything else shares one large rounded card."),
+                L("将“检查更新”改为同款更新日志窗口，当前版本为 物品查看器 v1。", "Replaced Check for updates with a matching changelog window; the current version is Item Viewer v1."),
+                L("软件名称、窗口标题、托盘提示与关于信息统一为“物品查看器”。", "The software name, window title, tray tooltip and about information now read Item Viewer."));
+            AddEntry(panel, "v3 · 早期界面", "2026-11-12", false,
+                L("接入 Fluent 深色控件资源、MiSans 字体与侧栏选中动画。", "Adopted the Fluent dark control resources, the MiSans font and the sidebar selection animation."),
+                L("保留启动与设置两个导航入口。", "Kept the Start and Settings navigation entries."));
+            scroll.Content = panel;
+            grid.Children.Add(scroll);
+            dialog.Content = grid;
+            return dialog;
+        }
+
+        public static FluentWindow CreateAbout(Window owner, string uiLanguage)
+        {
+            // Reuse the changelog's exact FluentWindow, TitleBar, ScrollViewer and card composition.
+            var dialog = Create(owner, uiLanguage);
+            dialog.Title = L("关于物品查看器", "About Item Viewer");
+            var grid = (Grid)dialog.Content;
+            ((TitleBar)grid.Children[0]).Title = dialog.Title;
+            var scroll = (ScrollViewer)grid.Children[1];
+            var panel = (StackPanel)scroll.Content;
+            panel.Children.Clear();
+            var intro = Text(L("查看物品查看器的版本、数据来源与界面说明。", "Version, data source and interface notes."), true);
+            intro.Margin = new Thickness(0, 0, 0, 16);
+            panel.Children.Add(intro);
+            AddCard(panel, L("物品查看器 v1", "Item Viewer v1"), L("项目概况", "Overview"), true, SymbolRegular.Info24,
+                L("独立物品查看器，界面使用 Fluent 深色风格。", "An independent item viewer with a Fluent dark interface."),
+                L("侧边栏包含物品列表与设置。", "The sidebar contains the item list and settings."),
+                L("物品列表提供关键词搜索与三栏对照，不写入任何外部文件。", "The list offers keyword search and three column reference only; no external files are written."));
+            AddCard(panel, L("数据来源", "Data source"), L("物品中英对照", "Item names"), false, SymbolRegular.DocumentTable24,
+                L("物品 ID、中文、英文来自 SOTFEdit 物品中英对照三栏表。", "Item ID, Chinese and English names come from the SOTFEdit three column item table."),
+                L("随程序内置 377 条物品记录，按 ID 升序显示。", "377 item records are embedded and shown in ascending ID order."),
+                L("数据文件位于源码 assets/items.csv，可按同一格式替换或扩充。", "The data file is assets/items.csv in the source; replace or extend it in the same format."));
+            AddCard(panel, L("界面来源与许可", "Interface and licenses"), L("控件与字体", "Controls and fonts"), false, SymbolRegular.Document24,
+                L("使用 WPF-UI 4.3.0 控件、Fluent 图标与侧栏选中动画。", "Uses WPF-UI 4.3.0 controls, Fluent icons and the sidebar selection animation."),
+                L("WPF-UI 遵循 MIT 许可；MiSans 字体版权归北京小米移动软件有限公司所有。", "WPF-UI follows the MIT license; the MiSans font is copyright Beijing Xiaomi Mobile Software Co., Ltd."),
+                L("运行需要 Windows .NET Framework 4.8。", "Requires Windows .NET Framework 4.8."));
+            return dialog;
+        }
+
+        public static void Show(Window owner, string uiLanguage) { Create(owner, uiLanguage).ShowDialog(); }
+        public static void ShowAbout(Window owner, string uiLanguage) { CreateAbout(owner, uiLanguage).ShowDialog(); }
+    }
+}

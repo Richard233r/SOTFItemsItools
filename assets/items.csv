@@ -1,0 +1,378 @@
+﻿id,cn,en
+78,原木,Log
+340,吉他,Guitar
+341,双筒望远镜,Binoculars
+346,霰弹枪导轨,Shotgun Rail
+351,应急背包,Grab & Go Bag
+353,电击枪,Stun Gun
+354,夜视仪,Night Vision Goggles
+355,紧凑型手枪,Compact Pistol
+356,现代斧,Modern Axe
+357,气枪,Airgun
+358,霰弹枪,Shotgun
+359,砍刀,Machete
+360,复合/战术弓,Compound/Tactical Bow
+361,步枪,Rifle
+362,手枪弹药,Pistol Ammo
+363,霰弹枪独头弹,Shotgun Slug
+364,霰弹枪鹿弹,Shotgun Buckshot
+365,十字弩,Crossbow
+366,追踪镖,Tracker Dart
+367,武士刀,Katana
+368,弩箭,Crossbow Bolt
+369,电击枪弹药,Stun Gun Ammo
+370,手枪弹药,Pistol Ammo
+371,霰弹枪鹿弹,Shotgun Buckshot
+372,霰弹枪独头弹,Shotgun Slug
+373,碳纤维箭,Carbon Fiber Arrow
+374,手枪消音器,Pistol Suppressor/Silencer
+375,激光瞄准器,Laser Sight
+376,手枪导轨,Pistol Rail
+377,瞄准镜,Scope
+378,手电筒附件,Flashlight Attachment
+379,战术斧,Tactical Axe
+380,多用刀,Utility Knife
+381,手雷,Grenade
+382,手雷弹药,GrenadeAmmo
+383,步枪导轨模组,Rifle Rail Mod
+384,弩箭袋,Crossbow Quiver
+386,左轮手枪,Revolver
+387,步枪弹药,Rifle Ammo
+388,燃烧瓶,Molotov
+389,燃烧瓶弹药,MolotovAmmo
+390,3D打印树脂,Printer Resin
+391,红色面具,Red Mask
+392,木棍,Stick
+393,石头,Rock
+394,电锯,Chainsaw
+395,木板,Log Plank
+396,电击棒,Stun Baton
+397,香菇,Shiitake
+398,杏鲍菇,King Oyster
+399,鸡油菌,Hydnum Repandum
+400,毒蝇伞,Fly Amanita
+401,海龟蛋,Turtle Egg
+402,背包,Backpack
+403,绳子,Rope
+405,骨头,Bone
+406,四分之一原木,Quarter Log
+408,半根原木,Half Log
+409,四分之三原木,Three Quarter Log
+410,手表,Watch
+412,GPS追踪器,GPS Tracker
+413,等离子打火机,Plasma Lighter
+414,伏特加瓶,Vodka Bottle
+415,布料,Cloth
+416,电路板,Circuit Board
+417,定时炸弹,Time Bomb
+418,电线,Wire
+419,胶带,Duct Tape
+420,C4砖,C4 Brick
+421,方便面,Ramen Noodles
+422,修理工具,Repair Tool
+423,小说【三角旗】,Novel [Pennant Line]
+424,小说【深眠】,Novel [Deep Sleep]
+425,脆脆虫,Crunchie Wunchies
+426,3D打印水壶,Printed Flask
+427,3D打印小刀,Printed Knife
+428,3D打印雪橇,Printed Sled
+429,3D打印潜水面罩,Printed Scuba Mask
+430,头骨,Skull
+431,消防斧,Firefighter Axe
+432,开罐器,Can Opener
+433,肉,Meat
+434,罐头食品,Canned Food
+435,金色面具,Golden Mask
+436,鱼,Fish
+437,药品,Meds
+438,军用口粮,MRE Pack
+439,能量饮料,Energy Drink
+440,信号弹,Flare
+441,能量棒,Energy Bar
+443,自制弓,Crafted Bow
+444,呼吸器,Rebreather
+445,蓝莓,Blueberries
+446,双生莓,Twinberries
+447,鲑鱼莓,Salmonberries
+448,雪莓,Snowberries
+449,魔鬼棒,Devil's Club
+450,马尾草,Horsetail
+451,芦荟,Aloe Vera
+452,蓍草,Yarrow
+453,火草,Fireweed
+454,箭叶,Arrowleaf
+455,生命药剂,Health Mix
+456,生命药剂+,Health Mix+
+457,电击枪弹药,Stun Gun Ammo
+458,电池充电器,Battery Charger
+459,弹弓,Slingshot
+460,电池组,Battery Pack
+461,能量药剂,Energy Mix
+462,能量药剂+,Energy Mix+
+463,脚蹼,Flippers
+464,猫食,Cat Food
+465,菊苣,Chicory
+466,牡蛎,Oyster
+467,专辑封面,Album Cover
+468,十字架,Cross
+469,气瓶,Air Canister
+470,气枪瞄准镜,Airgun Scope
+471,手电筒,Flashlight
+472,鹿皮,Deer Hide
+473,叶甲,Leaf Armour
+474,自制长矛,Crafted Spear
+475,水壶,Flask
+476,小石头,Small Rock
+477,自制棍棒,Crafted Club
+478,攀岩斧,Climbing Axe
+479,羽毛,Feather
+480,断臂,Severed Arm
+481,断腿,Severed Leg
+482,断头,Severed Head
+483,应急包,Emergency Pack
+484,叶子,Leaf
+485,铲子,Shovel
+486,对讲机,Walkie Talkie
+487,丝绸睡衣,Silk Pajamas
+488,蓝色T恤,Blue TShirt
+489,战术裤,Tactical Pants
+490,连帽衫,Hoodie
+491,西装外套,Blazer
+492,礼服,Tuxedo
+493,皮夹克,Leather Jacket
+494,骨甲,Bone Armour
+495,战术夹克,Tactical Jacket
+496,金钱,Money
+497,餐盘,Food Tray
+498,GRABS激光笔,GRABS Laser Pointer
+499,潜水服,Wetsuit
+500,冬季外套,Winter Jacket
+501,战术靴,Tactical Boots
+502,硬币,Coins
+503,火把,Torch
+504,防水布,Tarp
+505,激光测距仪,Laser Measure Tool
+506,龟壳,Turtle Shell
+507,石箭,Stone Arrow
+508,皮袋,Skin Pouch
+509,Holosprings小册子,Holosprings Pamphlet
+511,接触触发器,Contact Trigger
+512,装满的餐盘,Filled Food Tray
+513,弹簧,Spring
+514,接触弹簧触发器,Contact Spring Trigger
+515,基础建造教程页,Basic Building Tutorial Page
+516,防水布帐篷教程页,Tarp Tent Tutorial Page
+517,烹饪锅,Cooking Pot
+518,纸靶,Paper Target
+519,鹿皮甲,Deer Hide Armour
+520,结构元件,Structure Element
+521,邮件【更多照明】,Email [More Lighting]
+522,绳索枪,Rope Gun
+523,滑索绳,Zipline Rope
+524,高尔夫球,Golf Ball
+525,推杆,Putter
+526,Mr Puffy遗嘱,Mr Puffy Will
+527,电池,Batteries
+528,MrPuffy财务,MrPuffy Financials
+529,GPS定位器,GPS Locator
+530,晾干架蓝图,Drying Rack Blueprint
+531,木棍椅蓝图,Stick Chair Blueprint
+532,木棍床蓝图,Stick Bed Blueprint
+533,武器架蓝图,Weapon Rack Blueprint
+534,高尔夫邮件1,Golf Email Pt 1
+535,高尔夫邮件2,Golf Email Pt 2
+536,高尔夫邮件3,Golf Email Pt 3
+537,高尔夫邮件4,Golf Email Pt 4
+538,绘画邮件,Painting Email
+539,文件【Out Demonia】,Document [Out Demonia]
+540,文件【十字架燃烧恶魔】,Document [Crosses burn Demons]
+541,文件【立方体激活周期】,Document [Cube Activation Cycles]
+542,邮件【觉得你可能感兴趣】,Email [Thought you might find this interesting]
+543,邮件【又一个】,Email [Another one]
+544,邮件【再来一个】,Email [One more]
+545,邮件【照片参考】,Email [Photo Reference]
+546,邮件【致全体员工】,Email [Note to all employees]
+547,邮件【立方体内安全】,Email [Safe in Cube]
+548,文件【留在立方体】,Document [Stay in the Cube]
+549,造骨器蓝图,Bone Maker Blueprint
+550,苍蝇拍陷阱蓝图,Fly Swatter Blueprint
+551,小动物捕捉器蓝图,Small Animal Catcher Blueprint
+552,S.C.R.E.W.,S.C.R.E.W.
+553,科技网,Tech Mesh
+554,科技护甲,Tech Armour
+555,运动服,Track Suit
+556,连衣裙,Dress
+557,皮衣,Leather Suit
+558,迷彩服,Camouflage Suit
+559,3D打印箭头,Printed Arrow Heads
+560,3D打印抓钩,Printed Grappling Hook
+561,3D打印花盆,Printed Flower Pot
+562,Holoville通知A,HolovilleNoticeA
+563,Holoville通知B,HolovilleNoticeB
+564,Holoville通知C,HolovilleNoticeC
+565,Holoville通知D,HolovilleNoticeD
+566,维护钥匙卡,Maintenance Key Card
+567,访客钥匙卡,Guest Key Card
+568,VIP钥匙卡,VIP Key Card
+569,脑咬,Brain Bite
+570,牛排咬,Steak Bite
+571,牛排培根咬,Steak and Bacon Bite
+572,远古护甲,Ancient Armor
+573,睡袋,Sleeping Bag
+574,小说【获救】,Novel [Rescued]
+575,小说【平行宇宙】,Novel [Parallel Universes]
+576,四分之一木板,Quarter Log Plank
+577,半块木板,Half Log Plank
+578,四分之三木板,Three Quarter Log Plank
+579,骨椅蓝图,Bone Chair Blueprint
+580,木梯蓝图,Stick Ladder Blueprint
+581,鸟屋蓝图,Bird House Blueprint
+582,鱼陷阱蓝图,Fish Trap Blueprint
+583,储物箱蓝图,Storage Box Blueprint
+584,假人蓝图,Mannequin Blueprint
+585,稻草人蓝图,Scarecrow Blueprint
+586,壁挂种植蓝图,Planter Wall Blueprint
+587,地板种植蓝图,Planter Floor Blueprint
+588,骨吊灯蓝图,Bone Chandelier Blueprint
+589,S.C.R.E.W./教程,S.C.R.E.W. / Tutorials
+590,收音机,Radio
+591,小木屋蓝图,Small Log Cabin Blueprint
+592,诡异皮肤,Creepy Skin
+593,诡异护甲,Creepy Armour
+594,瓜拉纳浆果,Guarana Berries
+595,黑莓,Blackberries
+596,芦荟种子,AloeVera Seed
+597,箭叶种子,Arrowleaf Seed
+598,黑莓种子,Blackberry Seed
+599,蓝莓种子,Blueberry Seed
+600,魔鬼棒种子,DevilsClub Seed
+601,火草种子,Fireweed Seed
+602,瓜拉纳种子,Guarana Seed
+603,马尾草种子,Horsetail Seed
+604,鲑鱼莓种子,Salmonberry Seed
+605,菊苣种子,Chicory Seed
+606,蓍草种子,Yarro Seed
+607,石头储物蓝图,Rock Storage Blueprint
+608,石材储物蓝图,Stone Storage Blueprint
+609,原木储物蓝图,Log Storage Blueprint
+610,木棍储物蓝图,Sticks Storage Blueprint
+611,数字打印件,Numbers Printout
+612,剪报【CEO失踪】,Newspaper Cutout [Missing CEO]
+613,剪报【Puffcorp】,Newspaper Cutout [Puffcorp]
+614,邮件【神器-初步发现】,E-Mail [Artifact - Preliminary Findings]
+615,邮件【科学数据-立方体】,E-Mail [Scientific Data - Cube]
+616,机密文件,Classified Document
+617,股价,Stock Price
+618,3D打印箭,Printed Arrow
+619,泳装,Swim Suit
+620,桌子蓝图,Table Blueprint
+621,架子蓝图,Shelf Blueprint
+622,石头路径蓝图,Rock Path Blueprint
+623,墙架蓝图,Wall Shelf Blueprint
+624,墙火把蓝图,Wall Torch Blueprint
+625,挂头骨灯蓝图,Hanging Skull Light Blueprint
+626,可折叠滑翔翼,Foldable Glider
+627,Mr. Puffton预约卡,Mr. Puffton's Reservation Card
+628,Mrs. Puffton预约卡,Mrs. Puffton's Reservation Card
+629,集雨器蓝图,Rain Catcher Blueprint
+630,KnightV,KnightV
+631,超越之境,The Realm Beyond
+632,弹簧陷阱蓝图,Spring Trap Blueprint
+633,教派小册子,Cult Pamphlet
+634,太阳能板,Solar Panel
+635,灯泡,Light Bulb
+636,模板D,TemplateD
+637,运动相机,Action Camera
+638,基础原木雪橇蓝图,Basic Log Sled Blueprint
+639,太空服,Space Suit
+640,石头,Stone
+641,石壁炉蓝图,Stone Fireplace Blueprint
+642,鸭头,Duck Head
+643,鹰头,Eagle Head
+644,小龟头,Small Turtle Head
+645,头骨奖杯挂架蓝图,Head Trophy Mount Blueprint
+646,兔头,Rabbit Head
+647,松鼠头,Squirrel Head
+648,海鸥头,Seagull Head
+649,石头储物蓝图,Stones Storage Blueprint
+650,海龟头,Turtle Head
+651,鹿头,Deer Head
+652,麋鹿头,Moose Head
+653,私人笔记A,Personal Note A
+654,私人笔记B,Personal Note B
+655,私人笔记C,Personal Note C
+656,Hokey Pokey陷阱蓝图,Blueprint Hokey Pokey Trap
+657,3D打印GPS壳,Printed GPS Case
+658,无线电陷阱蓝图,Radio Trap Blueprint
+659,无线电蓝图,Radio Blueprint
+661,高尔夫球车电池,Golf Cart Battery
+662,神器碎片A,Artifact Piece A
+663,鹤嘴锄,Pickaxe
+664,Solafite矿石,Solafite Ore
+665,物品镀层蓝图,Item Plating Blueprint
+666,通电十字架蓝图,Powered Cross Blueprint
+667,神器碎片B,Artifact Piece B
+668,神器碎片C,Artifact Piece C
+669,神器碎片D,Artifact Piece D
+670,血椅蓝图,Gore Chair Blueprint
+671,血沙发蓝图,Gore Couch Blueprint
+672,超级陷阱蓝图,Uber Trap Blueprint
+673,圆桌蓝图,Round Table Blueprint
+674,旧笔记A,Old Note A
+675,旧笔记B,Old Note B
+676,旧笔记C,Old Note C
+677,钓鱼邮件A,Fishing Email A
+678,钓鱼邮件B,Fishing Email B
+679,研磨陷阱蓝图,Grind Trap Blueprint
+680,聚光灯蓝图,Spotlight Blueprint
+681,时钟蓝图,Clock Blueprint
+682,旋转陷阱蓝图,Spin Trap Blueprint
+683,双人床蓝图,Double Bed Blueprint
+684,旧笔记E,Old Note E
+685,旧笔记D,Old Note D
+686,教派标志F,Cult Sign F
+687,Puffton邮件A,Puffton Email A
+688,投矛陷阱蓝图,Spear Thrower Trap Blueprint
+689,神器碎片E,Artifact Piece E
+690,故事书页,Story Pages
+691,旧笔记F,Old Note F
+692,钓鱼邮件C,Fishing Email C
+693,地堡地图A,Bunker Map A
+694,简宇邮件打印件A,Jianyu Email Printout A
+695,教派标志G,Cult Sign G
+696,教派标志H,Cult Sign H
+697,教派标志I,Cult Sign I
+698,教派标志J,Cult Sign J
+699,教派标志K,Cult Sign K
+700,长矛储物蓝图,Spear Storage Blueprint
+701,腿灯蓝图,Leg Lamp Blueprint
+702,柴火储物蓝图,Firewood Storage Blueprint
+703,神父装,Priest Outfit
+704,墙武器架蓝图,Wall Weapon Rack Blueprint
+705,马戏团小册子,Circus Pamphlet
+706,剪报【丈夫们】,Newspaper Cutout [Husbands]
+707,神器,Artifact
+708,神器碎片F,Artifact Piece F
+709,传送器蓝图,Teleporter Blueprint
+710,驱邪神龛蓝图,Repel Shrine Blueprint
+711,吸引神龛蓝图,Attract Shrine Blueprint
+712,神器碎片G,Artifact Piece G
+713,镀层柜台蓝图,Plater Counter Blueprint
+714,黄金护甲镀层蓝图,Gold Armor Plater Blueprint
+715,浣熊头,Raccoon Head
+716,圣经纸D,Bible Paper D
+717,旧笔记G,Old Note G
+718,私人笔记E,Personal Note E
+719,私人笔记F,Personal Note F
+720,私人笔记G,Personal Note G
+721,圣经碎纸片A,Bible Paper Scrap A
+722,Puffton邮件B,Puffton Email B
+723,Puffton邮件C,Puffton Email C
+724,双生莓种子,Twinberry Seed
+725,雪莓种子,Snowberry Seed
+726,滑翔翼发射器蓝图,Hang Glider Launcher Blueprint
+727,Solafite护甲,Solafite Armor
+728,活兔,Living Rabbit
+729,臭鼬头,Skunk Head
+730,小兔笼蓝图,Small Rabbit Hutch Blueprint
+749,空乘制服,Stewardess Outfit
