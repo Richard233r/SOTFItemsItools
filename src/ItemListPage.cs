@@ -59,6 +59,10 @@ namespace ItemViewer
         private bool arrange;
         private bool dragging;
         private ItemEntry dragEntry;
+        private Border animalToggle;
+        private TextBlock animalLabel;
+        private VectorPath animalChevron;
+        private bool animalExpanded;
 
         public ItemListPage(Window target, ViewerSettings preferences, string dataDirectory)
         {
@@ -122,16 +126,21 @@ namespace ItemViewer
             ConfigureGrid();
 
             var cardContent = new Grid();
+            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Border animalBar = AnimalToggle();
+            Grid.SetRow(animalBar, 0);
+            cardContent.Children.Add(animalBar);
+            Grid.SetRow(grid, 1);
             cardContent.Children.Add(grid);
             count.Margin = new Thickness(12, 2, 12, 10);
             count.HorizontalAlignment = HorizontalAlignment.Center;
             count.TextAlignment = TextAlignment.Center;
             count.VerticalAlignment = VerticalAlignment.Center;
             count.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            Grid.SetRow(count, 1);
+            Grid.SetRow(count, 2);
             cardContent.Children.Add(count);
 
             var saveRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0, 12, 12) };
@@ -142,7 +151,7 @@ namespace ItemViewer
             orderHint = new TextBlock { FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             orderHint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
             saveRow.Children.Add(orderHint);
-            Grid.SetRow(saveRow, 2);
+            Grid.SetRow(saveRow, 3);
             cardContent.Children.Add(saveRow);
 
             Border card = Card(cardContent, new Thickness(0), new Thickness(8));
@@ -317,6 +326,42 @@ namespace ItemViewer
             order.Save(items);
             if (orderHint != null) orderHint.Text = L("已保存排列，记录文件：", "Saved, log file: ") + ItemOrder.FileName;
         }
+
+        // Collapsible animal head section that lives inside the item tab instead of its own tab.
+        private Border AnimalToggle()
+        {
+            animalLabel = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(154, 199, 245)) };
+            animalChevron = new VectorPath
+            {
+                Data = Geometry.Parse("M0,0 L8,0 L4,5 Z"),
+                Fill = new SolidColorBrush(Color.FromRgb(154, 199, 245)),
+                Width = 8,
+                Height = 5,
+                Stretch = Stretch.Uniform,
+                Margin = new Thickness(6, 1, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(animalLabel);
+            row.Children.Add(animalChevron);
+            animalToggle = new Border
+            {
+                Child = row,
+                Padding = new Thickness(8, 4, 8, 4),
+                CornerRadius = new CornerRadius(4),
+                Background = new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            animalToggle.MouseLeftButtonUp += delegate { animalExpanded = !animalExpanded; UpdateFilter(); };
+            return animalToggle;
+        }
+
+        internal int AnimalHeadCount { get { return items.Count(delegate(ItemEntry entry) { return AnimalHeadIds.Contains(entry.Id); }); } }
+        internal bool AnimalExpanded { get { return animalExpanded; } }
+        internal void ToggleAnimals() { animalExpanded = !animalExpanded; UpdateFilter(); }
+        internal void SetAnimals(bool expanded) { animalExpanded = expanded; UpdateFilter(); }
 
         private void UpdateTabs()
         {
@@ -577,14 +622,19 @@ namespace ItemViewer
             "568"  // VIP 钥匙卡 VIP Key Card
         };
 
+        // Animal head trophies stay in the item tab, behind a collapsible section instead of a tab.
+        private static readonly HashSet<string> AnimalHeadIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "642","643","644","646","647","648","650","651","652","715","729"
+        };
+
         // The item tab only keeps things that can be used or crafted. Everything whose purpose is
         // unclear (trophies, body parts, currency, junk collectibles) moves to the Other tab.
         private static readonly HashSet<string> OtherIds = new HashSet<string>(StringComparer.Ordinal)
         {
             "340","391","410","412","430","435","467","480","481","482","496","497","498","502",
             "509","518","524","525","526","528","529","552","589","590","592","617","627","628",
-            "630","631","633","636","637","642","643","644","646","647","648","650","651","652",
-            "693","705","707","715","716","721","728","729"
+            "630","631","633","636","637","693","705","707","716","721","728"
         };
 
         // Garments, food and drink, medicine and body armour. Listed by item id so every row
@@ -679,10 +729,13 @@ namespace ItemViewer
             ICollectionView view = CollectionViewSource.GetDefaultView(items);
             string query = (search.Text ?? "").Trim();
             int current = group;
+            bool showHeads = animalExpanded;
             view.Filter = delegate(object value)
             {
                 ItemEntry entry = (ItemEntry)value;
                 if (entry.Group != current) return false;
+                // Animal head trophies stay folded away until the section is expanded.
+                if (!showHeads && AnimalHeadIds.Contains(entry.Id)) return false;
                 if (query.Length == 0) return true;
                 return (entry.Id ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                     || (entry.Cn ?? "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
@@ -692,6 +745,13 @@ namespace ItemViewer
             int total = items.Count(delegate(ItemEntry entry) { return entry.Group == current; });
             string unit = L(GroupNamesZh[current], GroupNamesEn[current]);
             count.Text = L("显示 ", "Showing ") + shown.ToString("N0") + " / " + total.ToString("N0") + L(" 条", " ") + unit;
+            if (animalToggle != null)
+            {
+                int heads = AnimalHeadCount;
+                animalToggle.Visibility = current == 0 && heads > 0 ? Visibility.Visible : Visibility.Collapsed;
+                animalLabel.Text = L("动物头颅 ", "Animal heads ") + heads.ToString("N0") + (animalExpanded ? L(" 收起", " collapse") : L(" 展开", " expand"));
+                animalChevron.Data = Geometry.Parse(animalExpanded ? "M0,5 L8,5 L4,0 Z" : "M0,0 L8,0 L4,5 Z");
+            }
         }
 
         internal void Verify()
@@ -725,6 +785,19 @@ namespace ItemViewer
             if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("剪报", StringComparison.Ordinal) >= 0; }) < 3) throw new Exception("Newspaper cutouts are not filed under pages.");
             if (items.Count(delegate(ItemEntry entry) { return entry.Group == 9 && (entry.Cn ?? "").IndexOf("教派标志", StringComparison.Ordinal) >= 0; }) < 5) throw new Exception("Cult signs are not filed under pages.");
             if (itemsOnly + other + clothing + food + medicine + armor + keys + seeds + blueprints + pages + pieces != items.Count) throw new Exception("Categories do not cover every row.");
+            // Animal heads live in the item tab behind a collapsible section, not in their own tab.
+            int heads = AnimalHeadCount;
+            if (heads != 11) throw new Exception("Animal head count changed: " + heads);
+            if (items.Count(delegate(ItemEntry entry) { return entry.Group == 1 && AnimalHeadIds.Contains(entry.Id); }) != 0) throw new Exception("An animal head is still in the other tab.");
+            SelectGroup(0); RefreshLayout();
+            if (animalToggle == null || animalToggle.Visibility != Visibility.Visible) throw new Exception("Animal section toggle is missing.");
+            if (AnimalExpanded) throw new Exception("Animal section should start collapsed.");
+            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Collapsed animal section still lists heads: " + grid.Items.Count);
+            ToggleAnimals(); RefreshLayout();
+            if (!AnimalExpanded) throw new Exception("Animal section did not expand.");
+            if (grid.Items.Count != itemsOnly) throw new Exception("Expanded animal section did not list every row: " + grid.Items.Count);
+            ToggleAnimals(); RefreshLayout();
+            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal section did not collapse again.");
             SelectGroup(8); RefreshLayout();
             if (grid.Items.Count != blueprints) throw new Exception("Blueprint tab did not filter.");
             SelectGroup(10); RefreshLayout();
@@ -755,7 +828,7 @@ namespace ItemViewer
             if (matched < 1 || matched > 10) throw new Exception("Item name search returned " + matched + " rows.");
             search.Text = "";
             RefreshLayout();
-            if (grid.Items.Count != itemsOnly) throw new Exception("Item search did not reset.");
+            if (grid.Items.Count != itemsOnly - heads) throw new Exception("Item search did not reset.");
 
             // Arrange mode: drag handle, save button and a log file that remembers the order.
             SelectGroup(0); RefreshLayout();

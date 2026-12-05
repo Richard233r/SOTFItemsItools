@@ -81,6 +81,10 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("11 种动物头颅（鸭头、鹰头、兔头、鹿头等）从“其他”移回“物品”分栏。", "The eleven animal head trophies (duck, eagle, rabbit, deer and the rest) moved back from Other to the item tab."),
+                L("物品列表顶部新增“动物头颅”展开/折叠框，折叠时不显示这些条目，展开后回到列表，不新增任何分页。", "Added a collapsible Animal heads section at the top of the item list: collapsed hides those rows, expanded brings them back, no extra tab."),
+                L("右箭头表示已折叠、下箭头表示已展开，分栏数量和顺序保持不变。", "A right arrow means collapsed, a down arrow means expanded; tab count and order stay unchanged."));
+            AddEntry(panel, "v8", "2026-11-30", false,
                 L("修复拖动无效：改为鼠标捕获后实时换位，不再依赖系统拖放。", "Fixed dragging: rows now swap live under a captured mouse instead of relying on OLE drag and drop."),
                 L("拖动时鼠标指针切换为四向箭头，松开即结束，拖动过程无需保存也能继续调整。", "The cursor turns into a four way arrow while dragging and releasing ends it."));
             AddEntry(panel, "v7", "2026-11-30", false,
