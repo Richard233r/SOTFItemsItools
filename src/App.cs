@@ -146,7 +146,16 @@ namespace ItemViewer
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
                 changelog.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, three tabs, nine collapsible sections, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                // The about page must carry the author card, and its Bilibili row must be a real hyperlink.
+                var about = ChangelogDialog.CreateAbout(window, "zh-CN");
+                about.Show(); await Task.Delay(350);
+                CaptureElement((FrameworkElement)about.Content, "about-preview.png");
+                var authorLink = ChangelogDialog.AuthorLink;
+                if (authorLink == null || authorLink.NavigateUri == null || authorLink.NavigateUri.AbsoluteUri != ChangelogDialog.BilibiliUrl) throw new Exception("Author Bilibili hyperlink is missing.");
+                var linkRun = authorLink.Inlines.FirstInline as System.Windows.Documents.Run;
+                if (linkRun == null || linkRun.Text != "点我前往关注") throw new Exception("Author hyperlink text is wrong: [" + (linkRun == null ? "not a run" : linkRun.Text) + "]");
+                about.Close(); await Task.Delay(200);
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, three tabs, nine collapsible sections, drag handle plus three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }

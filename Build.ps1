@@ -81,4 +81,22 @@ if ($Package) {
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
     Remove-Item -LiteralPath (Join-Path $packageDir '_stage') -Recurse -Force
     Write-Host ('Packaged: ' + $zip)
+    # Standalone build: one EXE alone in its own versioned folder, nothing else inside.
+    $standaloneDir = Join-Path $packageDir ('物品查看器-v' + $version + '-独立版')
+    if (Test-Path -LiteralPath $standaloneDir) { Remove-Item -LiteralPath $standaloneDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $standaloneDir -Force | Out-Null
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir '物品查看器.exe') -Force
+    $guide = @"
+物品查看器 v$version 独立版
+
+1. 本文件夹里只有 物品查看器.exe，双击即可运行，不需要安装。
+2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
+3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
+4. 设置保存在 %LOCALAPPDATA%\ItemViewer\settings.xml，与 EXE 所在位置无关，换文件夹不影响已有设置。
+5. 作者：Richard阿辰
+
+哔哩哔哩：https://space.bilibili.com/17479419
+"@
+    [IO.File]::WriteAllText((Join-Path $standaloneDir '使用说明.txt'), $guide, (New-Object System.Text.UTF8Encoding($true)))
+    Write-Host ('Standalone: ' + $standaloneDir)
 }

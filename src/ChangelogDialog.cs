@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using Wpf.Ui.Controls;
 using TextBlock = System.Windows.Controls.TextBlock;
 
@@ -13,6 +16,11 @@ namespace ItemViewer
     {
         private static string language = "zh-CN";
         private static string L(string zh, string en) { return language == "en-US" ? en : zh; }
+
+        // Author details shown on the about page; the address opens in the default browser.
+        internal const string AuthorName = "Richard阿辰";
+        internal const string BilibiliUrl = "https://space.bilibili.com/17479419";
+        internal static Hyperlink AuthorLink { get; private set; }
 
         private static TextBlock Text(string value, bool secondary = false)
         {
@@ -45,6 +53,55 @@ namespace ItemViewer
                 IsExpanded = expanded
             };
             parent.Children.Add(card);
+        }
+        // Same expander shell as AddCard, but the body is a custom element (used for the author link).
+        private static void AddCardContent(StackPanel parent, string titleText, string detail, bool expanded, SymbolRegular icon, UIElement content)
+        {
+            var header = new StackPanel();
+            var title = Text(titleText);
+            title.FontWeight = FontWeights.SemiBold;
+            header.Children.Add(title);
+            header.Children.Add(Text(detail, true));
+            var card = new CardExpander
+            {
+                Header = header,
+                Icon = new SymbolIcon(icon),
+                Content = content,
+                ContentPadding = new Thickness(0, 4, 0, 12),
+                Margin = new Thickness(0, 0, 0, 10),
+                IsExpanded = expanded
+            };
+            parent.Children.Add(card);
+        }
+        private static void OpenAuthorLink(object sender, RequestNavigateEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
+            e.Handled = true;
+        }
+        private static void AddAuthorCard(StackPanel parent)
+        {
+            var body = new StackPanel();
+            var author = Text(L("作者 ID：" + AuthorName, "Author ID: " + AuthorName));
+            author.FontSize = 13;
+            author.Margin = new Thickness(16, 8, 18, 4);
+            body.Children.Add(author);
+            // The page itself carries only the link text; the address is in the tooltip.
+            var account = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(16, 4, 18, 4) };
+            account.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+            account.Inlines.Add(new Run(L("哔哩哔哩：", "Bilibili: ")));
+            AuthorLink = new Hyperlink(new Run(L("点我前往关注", "Follow me on Bilibili")))
+            {
+                NavigateUri = new Uri(BilibiliUrl),
+                ToolTip = BilibiliUrl,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            AuthorLink.RequestNavigate += OpenAuthorLink;
+            account.Inlines.Add(AuthorLink);
+            body.Children.Add(account);
+            var hint = Text(L("点击链接会用默认浏览器打开主页。", "The link opens the page in your default browser."), true);
+            hint.Margin = new Thickness(16, 4, 18, 4);
+            body.Children.Add(hint);
+            AddCardContent(parent, L("作者资料", "Author"), L("制作与维护", "Made and maintained by"), true, SymbolRegular.Person24, body);
         }
         private static void AddEntry(StackPanel parent, string version, string date, bool current, params string[] changes)
         {
@@ -80,7 +137,14 @@ namespace ItemViewer
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-02", true,
+                L("版本概览：关于页面新增作者资料卡片，哔哩哔哩主页以超链接文本“点我前往关注”呈现；本次同时输出独立版文件夹与源码包两种产物。", "Release overview: the about page gains an author card whose Bilibili page shows as the link text Follow me on Bilibili; this release ships both a standalone folder and a source package."),
+                L("关于窗口顶部新增“作者资料”卡片：作者 ID 为 Richard阿辰。", "The about window starts with an Author card listing the author ID Richard A-Chen."),
+                L("哔哩哔哩一行只显示“点我前往关注”，真实地址为 https://space.bilibili.com/17479419，悬停可看完整链接。", "The Bilibili row shows only Follow me on Bilibili; the address https://space.bilibili.com/17479419 appears on hover."),
+                L("链接为蓝色超链接文本，鼠标变手形，点击调用系统默认浏览器打开，不写入任何文件。", "The link is blue hyperlink text with a hand cursor and opens in the default browser; nothing is written to disk."),
+                L("关于页面顺序改为作者资料、项目概况、数据来源、界面来源与许可，作者资料默认展开。", "The about page order is now author, overview, data source, interface and licenses, with the author card expanded."),
+                L("打包改为双产物：独立版放在单独的“物品查看器-v" + AppVersion.Number + "-独立版”文件夹内，里面只有单个 EXE；源码包仍按版本号命名。", "Packaging now produces two artefacts: a standalone build that sits alone in its own v" + AppVersion.Number + " folder, plus the versioned source zip."));
+            AddEntry(panel, "v14", "2026-11-30", false,
                 L("物品分栏合并为一项大列表：普通物品排在前面，服饰、食物、药品、护甲、钥匙卡、种子、蓝图、神器碎片、动物头颅依次作为列表末尾的分区。", "The item tab is now one long list: ordinary rows first, then clothing, food, medicine, armor, key cards, seeds, blueprints, artifact pieces and animal heads as sections at the end."),
                 L("展开与收起不再锁在页面底部，整张列表只有一条滚动条，滚过最后一条普通物品才会看到分区卡片。", "Nothing is pinned to the bottom any more: the list has a single scroll bar and the sections only appear once the last ordinary row scrolls past."),
                 L("分区沿用设置页的展开卡片样式：图标、标题与说明在左，箭头在右，展开后条目直接续在列表里，不再另开小窗滚动。", "The sections use the settings page expander card: icon, title and hint left, arrow right; expanded rows continue in the same list instead of scrolling inside a small box."),
@@ -169,7 +233,8 @@ namespace ItemViewer
             var intro = Text(L("查看物品查看器的版本、数据来源与界面说明。", "Version, data source and interface notes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), true, SymbolRegular.Info24,
+            AddAuthorCard(panel);
+            AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.Info24,
                 L("独立物品查看器，界面使用 Fluent 深色风格。", "An independent item viewer with a Fluent dark interface."),
                 L("侧边栏包含物品列表与设置。", "The sidebar contains the item list and settings."),
                 L("物品列表提供关键词搜索与三栏对照，不写入任何外部文件。", "The list offers keyword search and three column reference only; no external files are written."));
