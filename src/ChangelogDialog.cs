@@ -81,6 +81,9 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("设置页背景图片只显示文件名，不再显示完整路径。", "The settings page now shows only the background file name instead of the full path."),
+                L("文件仍保留在原位置，清除与重新选择逻辑不变。", "The file stays where it is and the clear / reselect behaviour is unchanged."));
+            AddEntry(panel, "v3", "2026-11-30", false,
                 L("剪报、笔记、教派标志、小说统一归入书页分栏，书页栏现收录全部印刷类物品。", "Newspaper cutouts, notes, cult signs and novels now share the page tab, which holds every printed item."),
                 L("书页分栏条目增加，搜索仍在当前分栏内生效。", "The page tab grew; the search still stays inside the active tab."),
                 L("本次更新同时补录 v2 与 v1 的完整更新日志。", "This release also fills in the full v2 and v1 changelog entries."));

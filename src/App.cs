@@ -106,6 +106,16 @@ namespace ItemViewer
                 GlyphTypeface glyphTypeface;
                 if (!window.FontFamily.GetTypefaces().First().TryGetGlyphTypeface(out glyphTypeface) || !glyphTypeface.FamilyNames.Values.Contains("MiSans")) throw new Exception("Original MiSans font did not load.");
                 Capture("settings-preview.png");
+                // Preview the background card with a real file so the capture shows the file name only.
+                string sampleBackground = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png");
+                BitmapSource samplePixels = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[] { 40, 70, 110, 255, 90, 120, 160, 255, 40, 70, 110, 255, 90, 120, 160, 255 }, 8);
+                PngBitmapEncoder sampleEncoder = new PngBitmapEncoder(); sampleEncoder.Frames.Add(BitmapFrame.Create(samplePixels));
+                using (Stream sampleStream = File.Create(sampleBackground)) sampleEncoder.Save(sampleStream);
+                settings.PreviewBackground(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png"), true);
+                await Task.Delay(300); window.UpdateLayout(); Capture("settings-background-preview.png");
+                settings.PreviewBackground("", false);
+                File.Delete(sampleBackground);
+                await Task.Delay(200);
                 ScrollViewer scroll = settings.Scroll;
                 scroll.ScrollToTop();
                 window.Width = 640; window.Height = 480; await Task.Delay(500); window.UpdateLayout(); scroll.UpdateLayout();

@@ -13,6 +13,14 @@ namespace ItemViewer
     // Network proxy and storage sections are intentionally absent from this build.
     public sealed partial class SettingsController
     {
+        // The settings page only ever shows the file name of the chosen background.
+        internal static string ShortImageName(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "";
+            string name = Path.GetFileName(path);
+            return string.IsNullOrEmpty(name) ? "" : name;
+        }
+
         private System.Windows.Controls.TextBlock Text(string value, bool secondary)
         {
             var text = new System.Windows.Controls.TextBlock { Text = value, TextWrapping = TextWrapping.Wrap };
@@ -86,7 +94,8 @@ namespace ItemViewer
             backgroundBody.Children.Add(Row(L("启用背景图片", "Enable background image"), L("背景图层独立于文字与控件", "Background opacity does not affect text or controls"), Switch(settings.BackgroundEnabled, delegate(bool enabled) { settings.BackgroundEnabled = enabled; Save(); ApplyBackground(); })));
             Divider(backgroundBody);
             backgroundBody.Children.Add(Row(L("背景图片", "Background image"), L("支持常见图像格式", "Supports common image formats"), imageButtons));
-            var imagePath = new Wpf.Ui.Controls.TextBox { Text = settings.ImagePath, IsReadOnly = true, PlaceholderText = L("尚未选择背景图片", "No background image selected"), Margin = new Thickness(16, 0, 40, 16) }; backgroundBody.Children.Add(imagePath);
+            // Only the file name is shown: the full path stays in the settings file.
+            var imagePath = new Wpf.Ui.Controls.TextBox { Text = ShortImageName(settings.ImagePath), IsReadOnly = true, PlaceholderText = L("尚未选择背景图片", "No background image selected"), Margin = new Thickness(16, 0, 40, 16) }; backgroundBody.Children.Add(imagePath);
             if (imageError != "") backgroundBody.Children.Add(Text(L("背景图片不可用，请重新选择。", "Background image unavailable. Choose it again."), true));
             Divider(backgroundBody);
             Grid opacityPanel = new Grid { Width = 200 }; opacityPanel.ColumnDefinitions.Add(new ColumnDefinition()); opacityPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });

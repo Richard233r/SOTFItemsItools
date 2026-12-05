@@ -147,10 +147,21 @@ namespace ItemViewer
             tray.ContextMenuStrip = menu; tray.DoubleClick += delegate { ShowWindow(); };
         }
         private void ShowWindow() { window.Show(); if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal; window.Activate(); }
+        // Verification helper: show a background file without touching the saved settings.
+        internal void PreviewBackground(string path, bool enabled)
+        {
+            settings.ImagePath = path ?? "";
+            settings.BackgroundEnabled = enabled;
+            ApplyBackground();
+            Render();
+        }
+
         public void Dispose() { if (tray != null) { tray.Visible = false; if (tray.ContextMenuStrip != null) tray.ContextMenuStrip.Dispose(); tray.Dispose(); tray = null; } }
         public void Verify()
         {
             if (SectionCount != 5) throw new Exception("Expected five application settings cards.");
+            if (ShortImageName("C:\\folder\\wallpaper.png") != "wallpaper.png") throw new Exception("Background image shows a full path.");
+            if (ShortImageName("") != "" || ShortImageName(null) != "") throw new Exception("Empty background path is not handled.");
             string testPath = Path.Combine(DataDirectory, "roundtrip.xml");
             ViewerSettings sample = new ViewerSettings { Language = "en-US", Opacity = 0.73, BackgroundEnabled = true, ExitToTray = true, Stretch = "Uniform", ImagePath = "C:\\example.png" };
             try
