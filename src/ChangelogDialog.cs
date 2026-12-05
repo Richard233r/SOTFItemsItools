@@ -81,6 +81,10 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("新增“种子”分栏，13 种可种植种子从物品栏独立出来。", "Added a Seeds tab: the 13 plantable seeds moved out of the item tab."),
+                L("分栏顺序为物品、其他、服饰、食物、药品、护甲、钥匙卡、种子、蓝图、书页、神器碎片。", "Tab order: items, other, clothing, food, medicine, armor, key cards, seeds, blueprints, pages, artifact pieces."),
+                L("物品栏同步移除种子条目，搜索仍限定在当前分栏。", "The item tab no longer lists seeds; the search still stays inside the active tab."));
+            AddEntry(panel, "v5", "2026-11-30", false,
                 L("物品分栏扩展为十项，新增“其他”与“钥匙卡”分栏。", "The tabs grew to ten, adding Other and Key cards."),
                 L("物品页只保留可使用的物品与可合成材料，用途不明确的收藏、奖杯、躯体、货币等移入“其他”。", "The item tab keeps only usable and craftable things; unclear collectibles, trophies, body parts and currency moved to Other."),
                 L("维护、访客、VIP 三张钥匙卡独立成页。", "The maintenance, guest and VIP key cards have their own tab."),

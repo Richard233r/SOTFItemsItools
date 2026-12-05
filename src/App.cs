@@ -135,16 +135,17 @@ namespace ItemViewer
                 itemsPage.ShowGroup(3); await Task.Delay(200); window.UpdateLayout(); Capture("food-preview.png");
                 itemsPage.ShowGroup(5); await Task.Delay(200); window.UpdateLayout(); Capture("armor-preview.png");
                 itemsPage.ShowGroup(6); await Task.Delay(200); window.UpdateLayout(); Capture("keycard-preview.png");
-                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
-                itemsPage.ShowGroup(8); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
-                itemsPage.ShowGroup(9); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
+                itemsPage.ShowGroup(7); await Task.Delay(200); window.UpdateLayout(); Capture("seeds-preview.png");
+                itemsPage.ShowGroup(8); await Task.Delay(200); window.UpdateLayout(); Capture("blueprint-preview.png");
+                itemsPage.ShowGroup(9); await Task.Delay(200); window.UpdateLayout(); Capture("pages-preview.png");
+                itemsPage.ShowGroup(10); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
                 itemsPage.ShowGroup(0); await Task.Delay(100);
                 if (FindAncestorScroll(itemsPage) != null) throw new Exception("Item list page shows an outer scroll bar.");
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
                 changelog.Close(); await Task.Delay(200);
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, ten categories, three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS v" + AppVersion.Number + "\r\nWPF-UI package: 4.3.0\r\nOriginal FluentWindow / NavigationView / TitleBar\r\nSidebar: always expanded, no collapse button\r\nSettings: five cards, network proxy and storage removed\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nItem list: " + itemsPage.ItemCount + " rows, eleven categories, three columns, top search: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
