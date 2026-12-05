@@ -81,6 +81,10 @@ namespace ItemViewer
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
             AddEntry(panel, "v" + AppVersion.Number, "2026-11-30", true,
+                L("“动物头颅”展开/折叠条从表格上方移入表格内部，作为列表最后一行的样式贴在表格底边。", "The Animal heads toggle moved from above the table into the table itself, styled as the last row of the list."),
+                L("展开后 11 个头颅连续排在物品列表末尾，不再和普通物品按 ID 混排。", "Expanded, the eleven heads now sit together at the end of the item list instead of being interleaved by ID."),
+                L("排列模式下头颅始终留在末尾分块，不会被拖进普通物品中间。", "In arrange mode the heads stay as one block at the end and cannot be dragged between ordinary items."));
+            AddEntry(panel, "v10", "2026-11-30", false,
                 L("删除 5 条“其他”分栏记录：526 Mr Puffy 遗嘱、528 MrPuffy 财务、552 S.C.R.E.W.、589 S.C.R.E.W./教程、592 诡异皮肤。", "Removed five Other rows: 526 Mr Puffy's will, 528 MrPuffy finances, 552 S.C.R.E.W., 589 S.C.R.E.W./tutorial and 592 eerie skin."),
                 L("这五条不再出现在任何分栏，也搜不到；“其他”剩 34 条，全库合计 359 条。", "Those rows no longer appear in any tab or in search; Other now holds 34 rows, 359 in total."));
             AddEntry(panel, "v9", "2026-11-30", false,

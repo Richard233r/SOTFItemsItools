@@ -141,7 +141,7 @@ namespace ItemViewer
                 itemsPage.ShowGroup(10); await Task.Delay(200); window.UpdateLayout(); Capture("artifact-preview.png");
                 itemsPage.ShowGroup(0); itemsPage.SetArrange(true); await Task.Delay(200); window.UpdateLayout(); Capture("arrange-preview.png"); itemsPage.SetArrange(false);
                 itemsPage.ShowGroup(0); itemsPage.SetAnimals(false); await Task.Delay(200); window.UpdateLayout(); Capture("animals-collapsed-preview.png");
-                itemsPage.SetAnimals(true); await Task.Delay(200); window.UpdateLayout(); Capture("animals-preview.png"); itemsPage.SetAnimals(false);
+                itemsPage.SetAnimals(true); await Task.Delay(200); window.UpdateLayout(); itemsPage.ScrollToLast(); await Task.Delay(250); window.UpdateLayout(); Capture("animals-preview.png"); itemsPage.SetAnimals(false);
                 itemsPage.ShowGroup(0); await Task.Delay(100);
                 if (FindAncestorScroll(itemsPage) != null) throw new Exception("Item list page shows an outer scroll bar.");
                 var changelog = ChangelogDialog.Create(window, "zh-CN");

@@ -126,21 +126,22 @@ namespace ItemViewer
             ConfigureGrid();
 
             var cardContent = new Grid();
-            cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             cardContent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            // The animal section bar is pinned to the bottom edge of the table, inside the same frame,
+            // so it reads as the last row of the list instead of a separate bar above the table.
             Border animalBar = AnimalToggle();
             Grid.SetRow(animalBar, 0);
             cardContent.Children.Add(animalBar);
-            Grid.SetRow(grid, 1);
+            Grid.SetRow(grid, 0);
             cardContent.Children.Add(grid);
             count.Margin = new Thickness(12, 2, 12, 10);
             count.HorizontalAlignment = HorizontalAlignment.Center;
             count.TextAlignment = TextAlignment.Center;
             count.VerticalAlignment = VerticalAlignment.Center;
             count.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            Grid.SetRow(count, 2);
+            Grid.SetRow(count, 1);
             cardContent.Children.Add(count);
 
             var saveRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0, 12, 12) };
@@ -151,7 +152,7 @@ namespace ItemViewer
             orderHint = new TextBlock { FontSize = 11, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             orderHint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
             saveRow.Children.Add(orderHint);
-            Grid.SetRow(saveRow, 3);
+            Grid.SetRow(saveRow, 2);
             cardContent.Children.Add(saveRow);
 
             Border card = Card(cardContent, new Thickness(0), new Thickness(8));
@@ -314,6 +315,8 @@ namespace ItemViewer
         internal void MoveEntry(ItemEntry dragged, ItemEntry target)
         {
             if (dragged == null || target == null || ReferenceEquals(dragged, target)) return;
+            // Animal heads stay a single block at the end, so they never mix with ordinary rows.
+            if (AnimalHeadIds.Contains(dragged.Id) != AnimalHeadIds.Contains(target.Id)) return;
             int from = items.IndexOf(dragged);
             int to = items.IndexOf(target);
             if (from < 0 || to < 0) return;
@@ -341,18 +344,19 @@ namespace ItemViewer
                 Margin = new Thickness(6, 1, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             row.Children.Add(animalLabel);
             row.Children.Add(animalChevron);
             animalToggle = new Border
             {
                 Child = row,
-                Padding = new Thickness(8, 4, 8, 4),
-                CornerRadius = new CornerRadius(4),
-                Background = new SolidColorBrush(Color.FromRgb(33, 33, 33)),
+                Height = 42,
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 58, 58)),
+                Background = new SolidColorBrush(Color.FromRgb(43, 43, 43)),
                 Cursor = System.Windows.Input.Cursors.Hand,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(0, 0, 0, 6)
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Bottom
             };
             animalToggle.MouseLeftButtonUp += delegate { animalExpanded = !animalExpanded; UpdateFilter(); };
             return animalToggle;
@@ -362,6 +366,7 @@ namespace ItemViewer
         internal bool AnimalExpanded { get { return animalExpanded; } }
         internal void ToggleAnimals() { animalExpanded = !animalExpanded; UpdateFilter(); }
         internal void SetAnimals(bool expanded) { animalExpanded = expanded; UpdateFilter(); }
+        internal void ScrollToLast() { if (grid.Items.Count > 0) grid.ScrollIntoView(grid.Items[grid.Items.Count - 1]); }
 
         private void UpdateTabs()
         {
@@ -585,9 +590,12 @@ namespace ItemViewer
                     }
                 }
             }
-            // A saved arrangement wins over the natural id order.
+            // A saved arrangement wins over the natural id order. Animal heads always stay as one
+            // block at the end of the item tab so they read as a group instead of being scattered.
             loaded.Sort(delegate(ItemEntry a, ItemEntry b)
             {
+                bool headA = AnimalHeadIds.Contains(a.Id), headB = AnimalHeadIds.Contains(b.Id);
+                if (headA != headB) return headA ? 1 : -1;
                 int rankA = order.RankOf(a.Id), rankB = order.RankOf(b.Id);
                 if (rankA != rankB) return rankA.CompareTo(rankB);
                 return long.Parse(a.Id).CompareTo(long.Parse(b.Id));
@@ -753,7 +761,10 @@ namespace ItemViewer
             if (animalToggle != null)
             {
                 int heads = AnimalHeadCount;
-                animalToggle.Visibility = current == 0 && heads > 0 ? Visibility.Visible : Visibility.Collapsed;
+                bool barVisible = current == 0 && heads > 0;
+                animalToggle.Visibility = barVisible ? Visibility.Visible : Visibility.Collapsed;
+                // Keep the last row clear so the pinned section bar never covers item rows.
+                grid.Margin = barVisible ? new Thickness(0, 0, 0, 42) : new Thickness(0);
                 animalLabel.Text = L("动物头颅 ", "Animal heads ") + heads.ToString("N0") + (animalExpanded ? L(" 收起", " collapse") : L(" 展开", " expand"));
                 animalChevron.Data = Geometry.Parse(animalExpanded ? "M0,5 L8,5 L4,0 Z" : "M0,0 L8,0 L4,5 Z");
             }
@@ -801,6 +812,18 @@ namespace ItemViewer
             ToggleAnimals(); RefreshLayout();
             if (!AnimalExpanded) throw new Exception("Animal section did not expand.");
             if (grid.Items.Count != itemsOnly) throw new Exception("Expanded animal section did not list every row: " + grid.Items.Count);
+            // The heads must form one contiguous block at the end of the item list.
+            int start = grid.Items.Count - heads;
+            for (int i = start; i < grid.Items.Count; i++)
+            {
+                ItemEntry row = (ItemEntry)grid.Items[i];
+                if (!AnimalHeadIds.Contains(row.Id)) throw new Exception("Animal heads are not grouped at the end: " + row.Cn);
+            }
+            for (int i = 0; i < start; i++)
+            {
+                ItemEntry row = (ItemEntry)grid.Items[i];
+                if (AnimalHeadIds.Contains(row.Id)) throw new Exception("An animal head is mixed into the item rows: " + row.Cn);
+            }
             ToggleAnimals(); RefreshLayout();
             if (grid.Items.Count != itemsOnly - heads) throw new Exception("Animal section did not collapse again.");
             SelectGroup(8); RefreshLayout();
