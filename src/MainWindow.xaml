@@ -7,7 +7,8 @@
                  ExtendsContentIntoTitleBar="True"
                  FontFamily="{StaticResource TextThemeFontFamily}"
                  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                 WindowBackdropType="Auto" WindowStartupLocation="CenterScreen">
+                 WindowBackdropType="None" WindowStartupLocation="CenterScreen"
+                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Image x:Name="BackgroundImage" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed" />
@@ -19,6 +20,9 @@
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem x:Name="StartItem" Content="物品列表" NavigationCacheMode="Enabled">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Book24" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <ui:NavigationViewItem x:Name="CategoryItem" Content="自建分类" NavigationCacheMode="Enabled">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Folder24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
             <ui:NavigationView.FooterMenuItems>

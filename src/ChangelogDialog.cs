@@ -123,10 +123,12 @@ namespace ItemViewer
                 Owner = owner,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ExtendsContentIntoTitleBar = true,
-                WindowBackdropType = WindowBackdropType.Auto
+                // No backdrop: the dialog keeps its dark colour when another window takes the focus.
+                WindowBackdropType = WindowBackdropType.None
             };
             dialog.SetResourceReference(Control.FontFamilyProperty, "TextThemeFontFamily");
             dialog.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            dialog.SetResourceReference(Control.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
             var grid = new Grid();
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -138,7 +140,59 @@ namespace ItemViewer
             var intro = Text(L("查看本次更新内容及之前版本的改动。", "Review this release and earlier changes."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-02", true,
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-15", true,
+                L("版本概览：窗口失去焦点后不再变灰——去掉了磨砂 / Mica 背景层，窗口与标题栏始终是同一块深色，切到别的窗口再回来颜色不变。", "Release overview: the window no longer turns gray when another window takes the focus; the frosted Mica backdrop is gone and the window and title bar keep one dark colour in both states."),
+                L("窗口由 Windows 的 Mica 磨砂背景改为纯深色实底（#202020），因此系统无法在失焦时叠出那层灰白的非活动底色。", "The window switched from the Windows Mica backdrop to a solid dark surface, so Windows can no longer paint its washed out inactive layer over it."),
+                L("标题栏同步使用同一块深色，标题文字、图标与窗口按钮的对比度保持不变。", "The custom title bar uses the same dark brush, so its title, icon and window buttons keep their contrast."),
+                L("获得焦点、失去焦点两个时机都会重新套用这块深色，最小化恢复、切换桌面、弹出更新日志后再回来同样不会变色。", "The same brush is re-applied on both focus events, so restoring from the taskbar, switching desktops or closing the changelog never brings the gray back."),
+                L("自建背景图片功能不受影响：图片仍盖在深色实底上，按原来的拉伸与不透明度显示。", "The custom background image still works: it sits on the same dark surface with its stretch mode and opacity unchanged."),
+                L("更新日志与「加入分类」弹框一并去掉磨砂背景，失焦时同样保持深色。", "The changelog and the Add to category dialog lose the frosted backdrop too and stay dark while unfocused."));
+            AddEntry(panel, "v22", "2026-12-09", false,
+                L("版本概览：物品列表的「蓝图」分区只保留不在建造本上的剧情与洞穴蓝图共 13 条，建造本上已有的蓝图整批从列表里去掉——不再占条目、不进搜索、不计入任何条数。", "Release overview: the blueprint section now holds only the 13 blueprints that are not in the build book; every build book blueprint is taken out of the list, so it no longer takes a row, shows up in search or counts anywhere."),
+                L("保留的非建造本蓝图：物品镀层、通电十字架、血椅、血沙发、研磨陷阱、聚光灯、时钟、旋转陷阱、投矛陷阱、腿灯、传送器、黄金护甲镀层、滑翔翼发射器。", "Blueprints kept: Item Plating, Powered Cross, Gore Chair, Gore Couch, Grind Trap, Spotlight, Clock, Spin Trap, Spear Thrower, Leg Lamp, Teleporter, Gold Armor Plater and Hang Glider Launcher."),
+                L("其余 47 条建造本蓝图从三个分栏、九个折叠分区、分栏胶囊条数、「显示 X / Y 条」与搜索里一起消失，蓝图分区条数由 60 变为 13。", "The other 47 build book blueprints leave all three tabs, the nine collapsible sections, the tab counts, the Showing X of Y counter and search; the blueprint section drops from 60 rows to 13."),
+                L("只改列表显示，物品数据本身仍完整保存在 assets\\items.csv 里，想恢复哪一条只需把它的 ID 从过滤清单里去掉。", "Only the list display changes; the item data stays complete in assets\\items.csv, and restoring a row is a matter of dropping its id from the filter list."),
+                L("清单里的多重陷阱、太阳石发电机、骨塔驱逐器三条在游戏物品数据里没有对应条目，所以蓝图分区里也不会出现它们。", "Multi Trap, Solafite Generator and Bone Tower Repeller have no item entry in the game data, so they cannot appear in the section either."));
+            AddEntry(panel, "v21", "2026-12-09", false,
+                L("版本概览：新增列表检测——物品一旦放进自建分类，就不再出现在物品列表里（三个分栏、折叠分区、条数统计一起算），搜索框右侧出现「已归档 N」小标签，点一下可临时把这些物品显示回来，再点一下重新隐藏。", "Release overview: a new list check keeps rows that already sit in a custom category out of the item list, tabs, sections and counts included, with a Filed N chip next to the search box that can show them again and hide them once more."),
+                L("过滤规则：只要物品 ID 出现在任一自建分类里，物品列表的三个分栏都不再显示它，折叠分区里的条目同样被剔除。", "Rule: an item id that appears in any saved category is dropped from all three tabs and from its collapsible section as well."),
+                L("搜索框右侧新增「已归档 N」标签，显示当前有多少条物品已归档；点一下把这批物品在列表里显示出来（标签变成「显示已归档 N · 已显示」并高亮），再点一下恢复隐藏。", "A Filed N chip beside the search box reports how many rows are filed; one click shows them (the chip turns active and reads Filed N · shown), a second click hides them again."),
+                L("分栏胶囊上的条数、「显示 X / Y 条」、「＋ 添加整个分类」的条目数都只统计未归档的物品，归档后数字同步变小。", "Tab counts, the Showing X of Y counter and the Add whole category size now count only unfiled rows, so the numbers drop right after filing."),
+                L("归档与取消隐藏都不会改动数据本身：物品仍完整保存在自建分类里，临时列表也不受影响。", "Filing and toggling never touch the data itself: the rows stay complete in the category and the temp list is untouched."),
+                L("应用重启后按同样的规则过滤：已归档的物品不会重新回到物品列表。", "The same rule applies after a restart: filed rows do not come back into the item list."));
+            AddEntry(panel, "v20", "2026-12-09", false,
+                L("版本概览：确认加入自建分类后，这些物品会立刻从临时列表里消失并取消勾选，避免同一批物品被重复归档；弹框标题同步改为「加入分类」。", "Release overview: once the rows are filed into a category they leave the temp list and lose their tick straight away, so the same rows cannot be filed twice, and the dialog is titled Add to category."),
+                L("无论新建分类还是并入已有分类，确认之后当前勾选的物品都会从临时列表移出，勾选框同时回到未勾选状态。", "Whether it is a new category or an existing one, the filed rows leave the temp list and their tick boxes go back to unticked."),
+                L("「＋ 添加到新分类」按钮与件数角标随临时列表清空同步消失，底部只剩临时列表图标，方便接着归档下一批。", "The Add to new category button and the count badge disappear with the emptied temp list, leaving only the temp list icon for the next batch."),
+                L("物品本身不会从物品列表或自建分类里消失：归档结果在侧栏「自建分类」里完整保留。", "Nothing is removed from the item list or the category itself: the filed rows stay complete under Categories in the sidebar."),
+                L("临时列表与自建分类仍写入本机文件，归档后立即落盘。", "The temp list and the categories are still written to disk, and the change is saved right after filing."));
+            AddEntry(panel, "v19", "2026-12-09", false,
+                L("版本概览：勾选列的顶部新增「全选」方框，一下把当前列表（含搜索筛选结果）全部加入临时列表，再点一次全部移出；「添加到新分类」弹框里会把已有自建分类按文件夹列出，点一下就并入该分类，也可以照旧输入名字新建。", "Release overview: a select all box now sits above the tick column and puts every row the table is showing (search results included) into the temp list in one click, or takes them all out again; the Add to category dialog lists the saved categories as folders so a click merges into one, while typing a name still creates a new one."),
+                L("表头勾选列上方新增全选框：列表里没有任何勾选时点一下即全选，全部勾上时再点一下即全部移出，部分勾选时显示为蓝色半选横杠。", "The header above the tick column gains a select all box: one click ticks the whole list, a second click clears it, and a partly ticked list shows a blue dash."),
+                L("全选只作用于表格当前显示出来的行：搜索筛选后有搜索词时只选中筛选结果，切到其他分栏时只选中该分栏的行，打开的折叠分区里的行也一起计入。", "Select all follows what the table shows: with a search only the matches are ticked, switching tabs limits it to that tab, and open section rows count too."),
+                L("自建分类页的表头同样带全选框，作用于当前分类（或当前搜索）的全部行。", "The Categories page carries the same header select all over its current category or search result."),
+                L("「添加到新分类」弹框改为「加入分类」：上方按文件夹样式列出已有的自建分类，带名称与条数，点一条即选中并高亮，确认后把当前勾选的物品并入该分类，重复的物品自动忽略。", "The Add to new category dialog becomes Add to category: saved categories show as folder rows with name and count, one click highlights it, and Confirm merges the ticked rows into it while duplicates are skipped."),
+                L("弹框里仍可输入新名字新建分类：一旦输入文字，文件夹选中状态自动取消；名字为空且没有选分类时确认不生效，Esc 取消，Enter 确认。", "Typing a name still creates a new category and clears the folder selection; an empty name with no category does not confirm, Esc cancels and Enter confirms."),
+                L("并入已有分类时只追加新物品，原有条目保持不动，分类页里的排序仍按物品 ID。", "Merging only appends new items, the existing lines stay put and the category page keeps its id order."));
+            AddEntry(panel, "v18", "2026-12-09", false,
+                L("版本概览：购物车改成抽屉式的「临时列表」——点底部图标从右侧滑出，可逐条删除、可一键清空；勾选物品后底部出现「＋ 添加到新分类」，弹框命名确认后进入侧栏第三项「自建分类」，该页按物品列表布局；临时列表与自建分类都会存到本机，下次打开自动恢复。", "Release overview: the cart becomes a drawer style Temp list that slides in from the right edge with per line remove and a clear button; ticking rows raises a Add to new category button whose naming dialog feeds a third sidebar page, Categories, laid out like the item list; both the temp list and the categories are saved on this PC and restored next launch."),
+                L("底部「临时列表」图标点击后从窗口右侧滑出抽屉，覆盖在物品列表上；点遮罩或右上角 ✕ 收起，滑入与滑出各带 180ms / 160ms 动画。", "The Temp list icon now slides a drawer in from the right edge over the list; clicking the scrim or the X closes it, with 180ms in and 160ms out."),
+                L("抽屉顶部是「临时列表 N 件」，右侧「清空」一键清空整份列表；抽屉内保持物品 ID、中文、英文三列，每行右侧垃圾桶只删掉这一条。", "The drawer header reads Temp list with a count and a Clear button; inside it keeps the ID, Chinese and English columns and a trash glyph per line that removes only that row."),
+                L("全站「购物车」措辞统一改为「临时列表」，侧栏不再保留独立购物车页，腾出的位置给自建分类；整个分类加入时仍按单条物品平铺。", "Every cart wording becomes Temp list and the standalone cart page is gone, freeing the slot for Categories; a whole category still lands as single lines."),
+                L("临时列表写入 %LOCALAPPDATA%\\ItemViewer\\temp-list.txt，自建分类写入 custom-categories.txt，启动时自动读回；数据里已不存在的物品 ID 会被丢弃。", "The temp list is saved to temp-list.txt and the categories to custom-categories.txt under %LOCALAPPDATA%\\ItemViewer, read back at launch, and ids that no longer exist are dropped."),
+                L("勾选任意物品后页面底部出现「＋ 添加到新分类」，点击弹出命名弹框，含输入框与取消、确认两个按钮，名字为空时确认不生效，Esc 直接取消。", "Ticking any row brings up Add to new category at the bottom of the page; the dialog has a text box plus Cancel and Confirm, an empty name does not confirm, and Esc cancels."),
+                L("确认名字后，当前勾选的物品组成一个自建分类，写入侧栏第三项「自建分类」，同一分类里的物品按 ID 顺序排列。", "Once confirmed, the ticked rows form one category under the third sidebar page Categories, ordered by item id."),
+                L("自建分类页按物品列表的布局：分类以胶囊列出并可切换，下面是搜索框与固定表头的三列勾选表格，底部显示当前分类的条目数；没有分类时给出引导文案。", "The Categories page mirrors the item list: category pills on top, then a search box and one pinned three column table with a small count, plus a hint while no category exists."));
+            AddEntry(panel, "v17", "2026-12-09", false,
+                L("版本概览：物品列表每行左侧新增勾选框，勾上即把这条物品放进购物车；分类胶囊右侧加了「添加整个分类」按钮；页面底部新增购物车图标与件数角标；另外新开一个购物车页面，逐条列出已加入的物品，每条右侧带删除图标。", "Release overview: every item row gains a tick box that puts the row straight into the cart, a Add whole category button sits to the right of the category pills, a cart badge rides at the bottom of the page, and a new cart page lists every added item with a remove icon per line."),
+                L("物品列表每一行最左侧新增可勾选的方框，勾选即加入购物车，取消勾选即从购物车移除。", "Each row starts with a tick box: ticking adds that item to the cart, clearing the tick removes it."),
+                L("页面最底部新增购物车图标，图标带件数角标，数字随购物车实时变化；图标主要用来观感点缀，点一下也能直接进入购物车页面。", "A cart glyph with a live count badge sits at the very bottom of the page; it is mainly there for looks, and a click also opens the cart page."),
+                L("分类胶囊右侧新增「＋ 添加整个分类」按钮，按钮上带当前分类的条目数，点一下就把该分类的全部物品加入购物车。", "A blue Add whole category button sits to the right of the category pills and shows the current category count; one click puts every item of that category into the cart."),
+                L("整个分类加入时按单条物品平铺进购物车，购物车里不出现分类名、不折叠成一组，每条都是独立的一行。", "A whole category arrives in the cart as separate single lines - no category name and no collapsed group."),
+                L("新增购物车页面：物品 ID、中文、英文三栏，每条物品右侧带一个删除图标，点一下只删掉这一条。", "New cart page with item ID, Chinese and English columns; each line carries a trash icon on the right that removes only that item."),
+                L("购物车为空时显示提示文案，提示可以勾选物品或使用「添加整个分类」。", "An empty cart shows a hint pointing at the tick boxes and the Add whole category button."),
+                L("侧边栏新增「购物车」入口，入口图标为购物车图形。", "The sidebar gains a Cart entry with a cart icon."));
+            AddEntry(panel, "v16", "2026-12-02", false,
                 L("版本概览：关于页面新增版权归属卡片，声明本作归属 Richard阿辰、最终解释权归作者所有、禁止随意修改转发魔改；EXE 属性同步写入版权信息。", "Release overview: the about page gains a copyright card stating the work belongs to Richard A-Chen, the author holds the final right of interpretation and unauthorised changes or redistribution are not allowed; the EXE metadata carries the same notice."),
                 L("关于页面新增“版权归属”卡片：本作归属 Richard阿辰，最终解释权归作者所有。", "The about page gains a Copyright card: the work belongs to Richard A-Chen and the author holds the final right of interpretation."),
                 L("明确任何人不得随意修改、转发或魔改本作及其衍生版本，转载引用需先征得作者同意并保留署名与来源。", "Modifying, redistributing or reworking the work and its derivatives is not allowed; quoting needs the author's consent and keeps the credit and source."),

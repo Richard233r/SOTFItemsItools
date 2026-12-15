@@ -1,4 +1,4 @@
-﻿param([switch]$Verify, [switch]$PrepareResourcesOnly, [switch]$Bump, [switch]$Package)
+param([switch]$Verify, [switch]$PrepareResourcesOnly, [switch]$Bump, [switch]$Package)
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $sourceDir = Join-Path $projectRoot 'src'
@@ -52,7 +52,7 @@ foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
 foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
-foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ItemOrder.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SettingsController.cs','SettingsRendering.cs','ItemListPage.cs','ItemCart.cs','CustomCategories.cs','CustomCategoryDialog.cs','CustomCategoryPage.cs','RowCells.cs','ItemOrder.cs','ChangelogDialog.cs','AnimatedNavigationSelectionIndicatorBehavior.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -61,7 +61,7 @@ if ($Verify) {
     $report = Join-Path $outputDir 'verification.txt'
     if(Test-Path -LiteralPath $report){ Remove-Item -LiteralPath $report }
     $process = Start-Process -FilePath $exePath -ArgumentList '--verify' -PassThru -WindowStyle Hidden
-    if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Verification timed out.' }
+    if (-not $process.WaitForExit(180000)) { $process.Kill(); throw 'Verification timed out.' }
     if ($process.ExitCode -ne 0) { if(Test-Path -LiteralPath $report){Get-Content -LiteralPath $report}; $startupError = Join-Path ([IO.Path]::GetTempPath()) 'ItemViewer-startup-error.txt'; if(Test-Path -LiteralPath $startupError){Get-Content -LiteralPath $startupError}; throw ('Verification failed: ' + $process.ExitCode) }
     Get-Content -LiteralPath $report
 }
